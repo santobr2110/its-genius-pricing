@@ -18,6 +18,7 @@ const OFFERINGS = [
   { code: "profissionais-alocados", label: "BodyShop - Alocação de Profissionais" },
   { code: "subscricoes-zabbix", label: "Subscrições Zabbix" },
   { code: "consultivo-sre", label: "Pacotes Consultivos Zabbix SRE" },
+  { code: "pacote-horas", label: "Pacote de Horas" },
 ];
 
 export default function AprovacoesAdmin() {

@@ -123,6 +123,12 @@ const PERMISSION_TREE: GroupNode[] = [
           { id: "prof", name: "Permissões", keys: ["page.prof.view", "page.prof.quote", "page.prof.proposal", "page.prof.params", "page.prof.admin", "page.prof.approve"] },
         ],
       },
+      {
+        id: "pacote-horas", name: "Pacote de Horas", accessKey: "page.ph.view", icon: Timer,
+        categories: [
+          { id: "ph", name: "Permissões", keys: ["page.ph.quote", "page.ph.proposal", "page.ph.params", "page.ph.admin", "page.ph.approve"] },
+        ],
+      },
     ],
   },
   { id: "datacenter", name: "Datacenter", accessKey: "group.datacenter.access", icon: Server, offerings: [] },
