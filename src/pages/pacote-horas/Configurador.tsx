@@ -162,7 +162,7 @@ export default function PhConfigurador() {
             <Card>
               <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2"><CardTitle className="text-base">Estrutura do projeto</CardTitle>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => baixarPlanilhaPadrao(cad.niveis, cad.tecnologias)}><Download className="h-4 w-4 mr-1" /> Baixar planilha padrão</Button>
+                  <Button size="sm" variant="outline" onClick={() => void baixarPlanilhaPadrao(cad.niveis, cad.tecnologias)}><Download className="h-4 w-4 mr-1" /> Baixar planilha padrão</Button>
                   <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4 mr-1" /> Importar planilha</Button>
                   <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importar(f); e.target.value = ""; }} />
                   <Button size="sm" disabled={!tecAtivas.length} onClick={() => setAtividades([...atividades, { id: novoId(), fase: fases[fases.length - 1] ?? "1. Fase", atividade: "", tecnologiaId: tecAtivas[0].id, horas: 1 }])}><Plus className="h-4 w-4 mr-1" /> Atividade</Button>

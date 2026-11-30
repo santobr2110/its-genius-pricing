@@ -54,6 +54,7 @@
     "docx-preview": "^0.4.1",
     "docxtemplater": "3.71.0",
     "embla-carousel-react": "^8.6.0",
+    "exceljs": "^4.4.0",
     "html-docx-js-typescript": "^0.1.5",
     "html2canvas": "^1.4.1",
     "html2pdf.js": "^0.14.0",
