@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Download, FilePlus2, Layers, Loader2, Lock, Plus, Save, Trash2, Upload, Wand2 } from "lucide-react";
+import { AlertTriangle, Download, FilePlus2, Layers, Loader2, Lock, Plus, Save, Trash2, Upload, Wand2, Wallet, Tag, Percent, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
+import PrecoReformaInfo from "@/components/PrecoReformaInfo";
+import { Link } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import ApprovalBadge from "@/components/approval/ApprovalBadge";
 import { parcelasDeLinhas } from "@/lib/pricing/reformaTributaria";
 import { useAuth } from "@/contexts/AuthContext";
@@ -210,21 +213,36 @@ export default function PhConfigurador() {
           )}
         </div>
 
-        <Card className="lg:sticky lg:top-16">
-          <CardHeader className="pb-2"><CardTitle className="text-base">Resultado</CardTitle></CardHeader>
-          <CardContent className="space-y-1.5 text-sm">
-            {([["Horas de execução", hrs(res.horasExecucao)], ["Custo execução", brl(res.custoExecucao)], ["Custo gestão de projeto", brl(res.custoGp)], ["Custo total", brl(res.custoTotal)],
-              ["Custo-hora médio", brl(res.custoHoraMedio)], ["Preço de tabela", brl(res.precoTabelaTotal)], ["Descontos", `− ${brl(res.precoTabelaTotal - res.precoFinalTotal)}`],
-              ["Preço final", brl(res.precoFinalTotal)], ["Preço/hora", brl(res.precoHoraMedio)], ["Lucro", brl(res.lucroTotal)]] as const).map(([l, v]) => (
-              <div key={l} className="flex justify-between gap-2"><span className="text-muted-foreground">{l}</span><span className="tabular-nums font-medium">{v}</span></div>
-            ))}
-            <div className="flex justify-between gap-2 pt-1 border-t"><span className="font-semibold">Rentabilidade</span><span className="font-semibold tabular-nums">{pct2(res.rentabilidadePerc)}</span></div>
-            {res.abaixoPiso && <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" /> Requer aprovação (piso {pct2(res.pisoPerc)})</Badge>}
-            {res.abaixoPiso && <ApprovalBadge approval={approval} canRequest={!!atual.id} disabledReason={!atual.id ? "Salve a cotação primeiro" : undefined} />}
-            {res.temErros && <p className="text-xs text-destructive">Há itens com erro: confira horas, tecnologias e alíquotas do município.</p>}
-            {res.precoFinalTotal > 0 && <PrecoClienteDetalhado parcelas={parcelasDeLinhas(res.itens)} />}
-          </CardContent>
-        </Card>
+        <div className="space-y-4 lg:sticky lg:top-16">
+          <Card className="border-2">
+            <CardContent className="pt-5 space-y-3 text-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Composição do valor total</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Mini icon={Wallet} l="Custo total" v={brl(res.custoTotal)} />
+                <Mini icon={Tag} l="Preço de tabela" v={brl(res.precoTabelaTotal)} />
+                <Mini icon={Percent} l="Rentabilidade" v={pct2(res.rentabilidadePerc)} alerta={res.abaixoPiso} />
+                <Mini icon={TrendingUp} l="Lucro" v={brl(res.lucroTotal)} />
+              </div>
+              <div className="space-y-1 text-xs">
+                <LinhaR l="Horas de execução" v={hrs(res.horasExecucao)} />
+                <LinhaR l="Custo execução" v={brl(res.custoExecucao)} />
+                <LinhaR l="Custo gestão de projeto" v={brl(res.custoGp)} />
+                <LinhaR l="Preço/hora" v={brl(res.precoHoraMedio)} />
+                {res.precoTabelaTotal !== res.precoFinalTotal && <LinhaR l="Desconto" v={`− ${brl(res.precoTabelaTotal - res.precoFinalTotal)}`} />}
+              </div>
+              <div className="flex justify-between items-baseline border-t pt-3"><span className="font-semibold">Valor Total de Venda</span><span className="text-2xl font-bold tabular-nums">{brl(res.precoFinalTotal)}</span></div>
+              {res.precoFinalTotal > 0 && <PrecoClienteDetalhado parcelas={parcelasDeLinhas(res.itens)} />}
+              {res.precoFinalTotal > 0 && <PrecoReformaInfo parcelas={parcelasDeLinhas(res.itens)} />}
+              <div className="rounded-md bg-muted/50 p-2 text-[11px] text-muted-foreground space-y-0.5">
+                <p>Município {config.municipio} · rentabilidade alvo {pct2(rentabilidadeCotacao)}{config.descontoTotalPerc ? ` · desconto ${pct2(config.descontoTotalPerc)}` : ""}</p>
+                <p>Comissão {pct2(res.itens[0]?.comissaoPerc ?? 0)} · IR/CSLL {pct2(globaisVivos.irpjCsllPerc)} · <Link to="/pacote-horas/financeiro/impostos" className="text-primary hover:underline">Alterar condições</Link></p>
+              </div>
+              {res.abaixoPiso && <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" /> Requer aprovação (piso {pct2(res.pisoPerc)})</Badge>}
+              {res.abaixoPiso && <ApprovalBadge approval={approval} canRequest={!!atual.id} disabledReason={!atual.id ? "Salve a cotação primeiro" : undefined} />}
+              {res.temErros && <p className="text-xs text-destructive flex gap-1"><AlertTriangle className="h-3.5 w-3.5 shrink-0" /> Há itens com erro: confira horas, tecnologias e alíquotas do município.</p>}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       <Dialog open={tplOpen} onOpenChange={setTplOpen}>
@@ -274,6 +292,19 @@ function ResumoItem({ r }: { r?: ItemResultadoPh }) {
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span>Custo-hora {brl(r.entrada.custoHora)}</span><span>Custo {brl(r.custoItem)}</span>
       <span className="text-foreground">Preço {brl(r.precoFinal)}</span><span>Preço/hora {brl(r.precoHora)}</span><span>Rentab. {pct2(r.rentabilidadePerc)}</span>
+    </div>
+  );
+}
+
+function LinhaR({ l, v }: { l: string; v: string }) {
+  return <div className="flex justify-between gap-2"><span className="text-muted-foreground">{l}</span><span className="tabular-nums font-medium">{v}</span></div>;
+}
+
+function Mini({ icon: Icon, l, v, alerta }: { icon: LucideIcon; l: string; v: string; alerta?: boolean }) {
+  return (
+    <div className="rounded-md border p-2">
+      <p className="text-[10px] text-muted-foreground flex items-center gap-1"><Icon className="h-3 w-3" /> {l}</p>
+      <p className={`font-semibold tabular-nums ${alerta ? "text-destructive" : ""}`}>{v}</p>
     </div>
   );
 }
