@@ -2,12 +2,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import type { SnapshotSd } from "@/lib/serviceDesk/snapshot";
 import type { ConfigSd, CotacaoAtualSd, GatesSd, SitePresencial } from "@/pages/serviceDesk/useSdState";
 
 export const SD_GROUP = "ito";
 export const SD_OFFERING = "smart-service-desk";
 
-export interface SdPayload { gates: GatesSd; sites: SitePresencial[]; config?: ConfigSd; resumo?: { precoFinalTotal?: number } & Record<string, unknown> }
+export interface EmissaoSd { versao: number; emitidaEm: string; validaAte: string | null; snapshotVersao: number; custoTotal: number; precoVenda: number; rentabilidadePerc: number }
+export interface SdPayload { gates: GatesSd; sites: SitePresencial[]; config?: ConfigSd; resumo?: { precoFinalTotal?: number } & Record<string, unknown>;
+  /** Ausente nas cotações anteriores ao SD8: abrem em modo vivo. */
+  snapshot?: SnapshotSd<GatesSd, SitePresencial, ConfigSd>; emissoes?: EmissaoSd[] }
 export type SdMeta = Pick<CotacaoAtualSd, "gerenteConta" | "especialistaBU" | "salesforce" | "arquitetoBU">;
 export interface SdCotacao {
   id: string; name: string; client_name: string | null; quote_code: string | null;
@@ -50,10 +54,13 @@ export function useSdCotacoes() {
     if (!user) throw new Error("Sessão expirada");
     const extra = { account_manager: meta.gerenteConta?.trim() || null, bu_specialist: meta.especialistaBU?.trim() || null,
       salesforce_code: meta.salesforce?.trim() || null, bu_architect: meta.arquitetoBU?.trim() || null };
-    const { data: atual } = id ? await supabase.from("pricing_presets").select("deleted_at,quote_code").eq("id", id).maybeSingle() : { data: null };
+    const { data: atual } = id ? await supabase.from("pricing_presets").select("deleted_at,quote_code,payload").eq("id", id).maybeSingle() : { data: null };
     let res: { id: string; codigo: string | null };
     if (id && atual && !atual.deleted_at) {
-      const { error } = await supabase.from("pricing_presets").update({ name, client_name: clientName || null, ...extra, payload: payload as never }).eq("id", id);
+      // Emissões nunca se perdem num novo salvamento.
+      const emissoes = payload.emissoes ?? ((atual.payload as unknown as SdPayload | null)?.emissoes);
+      const final = emissoes ? { ...payload, emissoes } : payload;
+      const { error } = await supabase.from("pricing_presets").update({ name, client_name: clientName || null, ...extra, payload: final as never }).eq("id", id);
       if (error) throw error;
       res = { id, codigo: atual.quote_code as string | null };
     } else {

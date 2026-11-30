@@ -32,7 +32,7 @@ export interface SitePresencial { nome: string; volumeDiurno: number; volumeNotu
 export interface ConfigSd { municipio: string; rentabilidadePerc: number; encFinancPerc: number; descontoTotalPerc: number }
 export const CONFIG_SD_PADRAO: ConfigSd = { municipio: "Joinville", rentabilidadePerc: 20, encFinancPerc: 0, descontoTotalPerc: 0 };
 
-export interface CotacaoAtualSd { id: string | null; nome: string; cliente: string; codigo: string | null; gerenteConta?: string; especialistaBU?: string; salesforce?: string; arquitetoBU?: string }
+export interface CotacaoAtualSd { snapshot?: import("@/lib/serviceDesk/snapshot").SnapshotSd<GatesSd, SitePresencial, ConfigSd>; id: string | null; nome: string; cliente: string; codigo: string | null; gerenteConta?: string; especialistaBU?: string; salesforce?: string; arquitetoBU?: string }
 export const COTACAO_SD_VAZIA: CotacaoAtualSd = { id: null, nome: "", cliente: "", codigo: null, gerenteConta: "", especialistaBU: "", salesforce: "", arquitetoBU: "" };
 
 // Chaves sempre completas: sem o prefixo, usePersistentState grava sob ito.smart-ito.

@@ -12,10 +12,15 @@ const params: Record<string, unknown> = {
   "sla.tmeAlvoSegundos": 40, "sla.picoVarejo": 0.4, "sla.picoIndustria": 0.35, "sla.picoServicos": 0.25,
   "contrato.horasGestao": 8, "contrato.horasRelatorio": 6, "contrato.licencaItsm": 200, "contrato.pisoComercial": 0,
   "financeiro.sigmaSemProdutoFiscal": 43.27,
+  // Chaves adicionadas no SD4/SD5 (não entram nestes casos).
+  "n2.capacidadeChamadosMes": 200, "campo.encargos": 0.66, "campo.beneficios": 1381.52, "campo.gestaoSupervisao": 0.05, "campo.equipamentos": 350,
+  "campo.adicionalNoturno": 0.4, "campo.capacidadeChamadosMes": 80, "campo.visitaTransladoRS": 150, "campo.visitaDuracaoHoras": 8,
+  "endpoint.faixas": [], "endpoint.pisoMensal": 0, "rotinas.fieldExigeSitePresencial": false,
 };
 const perfis = [
   { id: "a", papel: "N1", senioridade: "Junior", salario_base: 2500, padrao: true, ativo: true, ordem: 1, status: "confirmado", updated_at: "", updated_by: null },
   { id: "b", papel: "N2", senioridade: "Pleno", salario_base: 3221.73, padrao: true, ativo: true, ordem: 2, status: "confirmado", updated_at: "", updated_by: null },
+  { id: "c", papel: "Campo", senioridade: "Pleno", salario_base: 2500, padrao: true, ativo: true, ordem: 3, status: "confirmado", updated_at: "", updated_by: null },
 ];
 
 function preco(vol: number, ocupacao = 0.75) {

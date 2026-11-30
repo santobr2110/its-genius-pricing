@@ -16,6 +16,7 @@ import { useSdCotacoes } from "@/hooks/useSdCotacoes";
 import { normalizarGatesSd } from "@/lib/serviceDesk/dimensionamento";
 import { AlertasSd } from "./AlertasSd";
 import { useSdBase } from "./BlocosPreco";
+import { payloadCongeladoSd } from "./congelamento";
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
 import PrecoReformaInfo from "@/components/PrecoReformaInfo";
 import type { LucideIcon } from "lucide-react";
@@ -50,7 +51,7 @@ export default function SdConfigurador() {
   const lucro = pv - pv * (b.pisPerc + b.cofinsPerc + b.issPerc + b.comissaoPerc + b.encFinancPerc + b.irpjCsllPerc) / 100 - r.custoTotal;
   const parcelas = produto && pv > 0 && !r.erro ? [{ preco: pv, pisPerc: b.pisPerc, cofinsPerc: b.cofinsPerc, issPerc: b.issPerc }] : [];
   const { gates, setGates, sites, setSites, atual, setAtual, config, setConfig } = st;
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const cot = useSdCotacoes();
   const [salvando, setSalvando] = useState(false);
   const [tentou, setTentou] = useState(false);
@@ -79,9 +80,9 @@ export default function SdConfigurador() {
     setSalvando(true);
     try {
       // Gates brutos: a cotação reabre como foi montada e os avisos de descarte continuam visíveis.
-      const res = await cot.salvar(comoNova ? null : atual.id, atual.nome.trim(), atual.cliente.trim(),
-        { gates, sites, config, resumo: { precoFinalTotal: r.precoVenda, custoTotal: r.custoTotal, rentabilidadePerc: r.margem } }, atual);
-      setAtual({ ...atual, id: res.id, codigo: res.codigo ?? atual.codigo });
+      const payload = payloadCongeladoSd({ gates, sites, config }, r, user?.email ?? user?.id ?? "", comoNova ? 0 : atual.snapshot?.versao ?? 0);
+      const res = await cot.salvar(comoNova ? null : atual.id, atual.nome.trim(), atual.cliente.trim(), payload, atual);
+      setAtual({ ...atual, id: res.id, codigo: res.codigo ?? atual.codigo, snapshot: payload.snapshot });
       toast.success(comoNova ? `Nova cotação ${res.codigo ?? ""} salva` : "Cotação salva");
     } catch (e) { toast.error((e as Error).message); } finally { setSalvando(false); }
   };
@@ -118,7 +119,7 @@ export default function SdConfigurador() {
           </CardContent>
         </Card>
 
-        <AlertasSd r={r} gates={gates} />
+        <AlertasSd r={r} gates={gates} sites={sites} />
 
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           <div className="space-y-4">

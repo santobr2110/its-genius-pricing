@@ -82,4 +82,5 @@
 - [x] SD6: janela Comercial não custeia madrugada nos sites; alerta de madrugada descoberta.
 - [ ] Alerta madrugadaDescoberta sem teste automatizado: o projeto não tem utilitário de teste de hook.
 - [x] SD7: Configurador com gates, travas de modalidade, alertas, painel de preço, salvar/salvar como nova/nova e aprovação.
-- [ ] Resumo e Proposta do Smart Service Desk seguem em construção (SD8).
+- [x] SD8: congelamento da cotação e tela de Resumo.
+- [ ] Proposta do Smart Service Desk (SD9): aguarda decisão de formato (Word ou PowerPoint) e o template.

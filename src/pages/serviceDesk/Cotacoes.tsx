@@ -19,7 +19,7 @@ export default function SdCotacoes() {
   const abrir = (c: SdCotacao) => {
     const p = c.payload ?? ({} as SdCotacao["payload"]);
     st.setGates({ ...GATES_PADRAO, ...(p.gates ?? {}) }); st.setSites(p.sites ?? []); st.setConfig({ ...CONFIG_SD_PADRAO, ...(p.config ?? {}) });
-    st.setAtual({ id: c.id, nome: c.name, cliente: c.client_name ?? "", codigo: c.quote_code, gerenteConta: c.account_manager ?? "", especialistaBU: c.bu_specialist ?? "", salesforce: c.salesforce_code ?? "", arquitetoBU: c.bu_architect ?? "" });
+    st.setAtual({ id: c.id, nome: c.name, cliente: c.client_name ?? "", codigo: c.quote_code, gerenteConta: c.account_manager ?? "", especialistaBU: c.bu_specialist ?? "", salesforce: c.salesforce_code ?? "", arquitetoBU: c.bu_architect ?? "", snapshot: p.snapshot });
     nav(SD_BASE);
   };
   const q = busca.trim().toLowerCase();
