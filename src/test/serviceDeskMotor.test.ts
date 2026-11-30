@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { agentesMinimos, intensidadeTrafego } from "@/lib/serviceDesk/erlang";
-import { capacidadeMensalFTE, capacidadesPosto24x7, comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, resolveRegime, type JanelaSd, type RegimeCusto } from "@/lib/serviceDesk/dimensionamento";
+import { demandaRotinas, type RotinaCatalogo } from "@/lib/serviceDesk/rotinas";
+import { custoEndpoint } from "@/lib/serviceDesk/endpoint";
+import { custoPoolN2, custoPorVisita, capacidadeMensalFTE, capacidadesPosto24x7, comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, resolveRegime, type JanelaSd, type RegimeCusto } from "@/lib/serviceDesk/dimensionamento";
 
 // Valores de referência da planilha validada (Prompt SD2 §3–4). Não ajustar os esperados.
 const BASE = { diasUteis: 22, horasTurno: 8, horasNoturnas: 8, diasCorridos: 30, ocupacao: 0.75, ahtMinutos: 15, percPico: 0.25, tmeAlvoSegundos: 40, fatorPenalizacao: 1.3 };
@@ -69,4 +71,48 @@ describe("Composição 24x7", () => {
     expect(Math.abs(r.fte12x36 - fte)).toBeLessThan(1e-6);
     fr(r.reforco, 0); cent(r.custoN1, n1); cent(r.preco, preco);
   });
+});
+
+// SD4 — blocos remotos (Prompt SD4 §5). Não ajustar os esperados.
+const FAIXAS = [{ de: 1, ate: 100, valor: 10 }, { de: 101, ate: 300, valor: 8 }, { de: 301, ate: 600, valor: 6.4 }, { de: 601, ate: 1500, valor: 5.12 }, { de: 1501, ate: null, valor: 4.096 }];
+const R = (nome: string, pacote: "Base" | "Avancado", eq: number, execucao: "remoto" | "field"): RotinaCatalogo => ({ nome, pacote, chamadosEquivMes: eq, execucao, automatizada: false, ativa: true });
+const CATALOGO: RotinaCatalogo[] = [
+  R("inv", "Base", 1, "remoto"), R("sw", "Base", 1, "remoto"), R("dc", "Base", 1, "field"), R("acesso", "Base", 1, "field"), R("prev", "Base", 0.3, "field"), R("doc", "Base", 0.2, "remoto"),
+  R("wifi", "Avancado", 4, "field"), R("cabo", "Avancado", 4, "field"), R("perif", "Avancado", 2, "field"), R("vida", "Avancado", 1, "remoto"), R("elet", "Avancado", 0.3, "field"), R("contr", "Avancado", 0.2, "remoto"),
+];
+const CPC_N2 = CN2 / 300;
+const VISITA = custoPorVisita({ custoPosicaoPresencial8x5: CN2, diasUteis: 22, horasTurno: 8, duracaoHoras: 8, translado: 150 });
+
+function casoSd4(o: { escal?: number; rotinas?: boolean; endpoints?: number; visitas?: number }) {
+  const n1 = dimensionarN1({ ...BASE, regime: "Pool", janela: "Comercial", volDiurno: 300, volNoturno: 0, custoPosicao8x5: C8, custoPosicao12x36: C12 });
+  const rot = demandaRotinas(CATALOGO, { rotinasAtivo: !!o.rotinas, sitePresencialAtivo: false, fieldExigeSite: false });
+  const pool = custoPoolN2({ volumeTotal: 300, percEscalonamento: o.escal ?? 0, rotinasBaseChamadosEquiv: rot.base, custoPorChamadoN2: CPC_N2 });
+  const avancado = rot.avancado * CPC_N2;
+  const endpoint = custoEndpoint(o.endpoints ?? 0, FAIXAS, 0);
+  const visitas = (o.visitas ?? 0) * VISITA;
+  const p = comporPreco({ custoN1: n1.custoN1, custoN2Rateio: pool.custo, rotinasAvancado: avancado, custoSites: 0, custoEndpoint: endpoint, custoVisitas: visitas, custoFixoContrato: FIXO, percs: PERCS, pisoComercial: 0 });
+  return { pool: pool.custo, demanda: pool.demandaChamados, avancado, endpoint, visitas, ...p };
+}
+
+describe("SD4 — blocos remotos", () => {
+  it.each([
+    [9, {}, 0, 0, 0, 0, 4288.832951, 7560.079238],
+    [10, { escal: 0.3 }, 2224.821429, 0, 0, 0, 6513.65438, 11481.850926],
+    [11, { rotinas: true }, 111.241071, 284.282738, 0, 0, 4684.35676, 8257.283907],
+    [12, { endpoints: 1200 }, 0, 0, 7592, 0, 11880.832951, 20942.769436],
+    [13, { visitas: 8 }, 0, 0, 0, 3896.753247, 8185.586198, 14429.026834],
+    [14, { escal: 0.3, rotinas: true, endpoints: 1200, visitas: 8 }, 2336.0625, 284.282738, 7592, 3896.753247, 18397.931386, 32430.691673],
+  ] as const)("caso %d", (_n, o, pool, av, ep, vis, total, preco) => {
+    const r = casoSd4(o);
+    cent(r.pool, pool); cent(r.avancado, av); cent(r.endpoint, ep); cent(r.visitas, vis); cent(r.custoTotal, total); cent(r.preco, preco);
+  });
+  it("caso 14: demanda única do pool N2 = 94,5", () => fr(casoSd4({ escal: 0.3, rotinas: true }).demanda, 94.5));
+  it("demandaRotinas", () => {
+    const d = (rotinasAtivo: boolean, fieldExigeSite: boolean) => demandaRotinas(CATALOGO, { rotinasAtivo, sitePresencialAtivo: false, fieldExigeSite });
+    fr(d(true, false).base, 4.5); fr(d(true, false).avancado, 11.5);
+    expect(d(false, false)).toEqual({ base: 0, avancado: 0 });
+    fr(d(true, true).base, 2.2); fr(d(true, true).avancado, 1.2);
+  });
+  it.each([[50, 0, 500], [100, 0, 1000], [300, 0, 2600], [1200, 0, 7592], [0, 500, 0], [10, 500, 500]])("custoEndpoint %d ativos, piso %d", (a, piso, esp) => cent(custoEndpoint(a, FAIXAS, piso), esp));
+  it("custoPorVisita", () => cent(VISITA, 487.094154));
 });

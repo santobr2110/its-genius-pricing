@@ -218,6 +218,13 @@
       "when": 1796065459318,
       "tag": "0031_sd_tables_read_scoped",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796067081636,
+      "tag": "0032_sd4_params_permission_and_seed",
+      "breakpoints": true
     }
   ]
 }

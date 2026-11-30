@@ -18,7 +18,7 @@ export function useSdPerfis() {
       return (data ?? []).map((r) => ({ ...r, salario_base: Number(r.salario_base) })) as SdPerfilRow[];
     },
   });
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sd_perfis"] }); };
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sd_perfis"] }); void qc.invalidateQueries({ queryKey: ["sd_parametros_calculo"] }); };
   /** Atualiza (id) ou inclui (sem id). Marcar padrão desmarca o anterior do mesmo papel antes. */
   async function salvar(patch: (Partial<SdPerfilRow> & { id?: string })[]) {
     if (!can("page.sd.admin")) throw new Error("Sem permissão para alterar perfis do Smart Service Desk.");

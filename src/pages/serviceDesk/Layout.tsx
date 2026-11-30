@@ -54,7 +54,7 @@ export default function SdLayout() {
             <NavBtn to={`${BASE}/proposta`} label="Proposta" icon={FileSignature} />
             <NavBtn to={`${BASE}/cotacoes`} label="Cotações" icon={FolderOpen} />
             <NavMenu label="Financeiro" icon={DollarSign} items={FIN} prefix={`${BASE}/financeiro`} />
-            {can("page.sd.view") && <NavMenu label="Configurações" icon={Settings} items={SD_CFG} prefix={`${BASE}/configuracoes`} />}
+            {can("page.sd.params") && <NavMenu label="Configurações" icon={Settings} items={SD_CFG} prefix={`${BASE}/configuracoes`} />}
             <ThemeToggle /><UserMenu />
           </div>
         </div>

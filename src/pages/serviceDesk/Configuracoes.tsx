@@ -22,7 +22,7 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 const num = (n: number, d = 2) => n.toLocaleString("pt-BR", { maximumFractionDigits: d });
 const limpo = (n: number) => Math.round(n * 1e10) / 1e10;
 const falha = (e: unknown) => toast.error((e as Error).message);
-const GRUPO_TELA: Record<string, string> = { operacao: "operacao", n1: "equipe-n1", perfil: "equipe-n1", n2: "equipe-n2", campo: "campo", sla: "sla", endpoint: "endpoint", contrato: "contrato", financeiro: "contrato" };
+const GRUPO_TELA: Record<string, string> = { operacao: "operacao", n1: "equipe-n1", perfil: "equipe-n1", n2: "equipe-n2", campo: "campo", sla: "sla", endpoint: "endpoint", rotinas: "rotinas", contrato: "contrato", financeiro: "contrato" };
 const SUFIXO: Record<string, string> = { percentual: "%", moeda: "R$", minutos: "min", segundos: "s" };
 
 function useAdmin() { return useAuth().can("page.sd.admin"); }
@@ -131,7 +131,8 @@ function Sla({ sp, admin }: Ctx) {
   </>;
 }
 
-function Rotinas({ admin }: { admin: boolean }) {
+function Rotinas({ admin, sp }: { admin: boolean; sp: ReturnType<typeof useSdParams> }) {
+  const regra = sp.linhas.find((r) => r.key === "rotinas.fieldExigeSitePresencial");
   const { rotinas, loading, salvar } = useSdRotinas();
   const [nova, setNova] = useState("");
   const run = async (p: Partial<SdRotinaRow>) => { try { await salvar([p]); } catch (e) { falha(e); } };
@@ -139,8 +140,11 @@ function Rotinas({ admin }: { admin: boolean }) {
   const sel = (r: SdRotinaRow, campo: keyof SdRotinaRow, ops: string[]) => (
     <Select value={String(r[campo])} disabled={!admin} onValueChange={(v) => run({ id: r.id, [campo]: v })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger><SelectContent>{ops.map((o) => <SelectItem key={o} value={o}>{o === "Avancado" ? "Avançado" : o === "field" ? "Presencial" : o === "remoto" ? "Remoto" : o}</SelectItem>)}</SelectContent></Select>
   );
-  return (
-    <Card><CardHeader><CardTitle className="text-base">Rotinas Preventivas ({rotinas.length})</CardTitle><p className="text-xs text-muted-foreground">Catálogo cadastrado; ainda não entra no preço. Rotinas não são apagadas — desative quando sair de uso.</p></CardHeader><CardContent className="space-y-3">
+  return (<>
+    {regra && <Card><CardHeader><CardTitle className="text-base">Regra das rotinas de campo {regra.status === "a_confirmar" && <span className="ml-2 text-xs font-normal text-amber-600">A confirmar</span>}</CardTitle><p className="text-xs text-muted-foreground">{regra.descricao}</p></CardHeader><CardContent>
+      <label className="flex items-center gap-3 text-sm"><Switch aria-label={regra.label} checked={regra.value === true} disabled={!admin} onCheckedChange={async (c) => { try { await sp.salvar([{ key: regra.key, value: c }]); } catch (e) { falha(e); } }} />{regra.label}</label>
+    </CardContent></Card>}
+    <Card><CardHeader><CardTitle className="text-base">Rotinas Preventivas ({rotinas.length})</CardTitle><p className="text-xs text-muted-foreground">Pacote Base soma à demanda do pool N2; pacote Avançado é item à parte no preço. Rotinas não são apagadas — desative quando sair de uso.</p></CardHeader><CardContent className="space-y-3">
       <Table><TableHeader><TableRow><TableHead>Rotina</TableHead><TableHead className="w-32">Pacote</TableHead><TableHead className="w-36">Frequência</TableHead><TableHead className="w-28">Chamados eq./mês</TableHead><TableHead className="w-32">Execução</TableHead><TableHead>Automatizada</TableHead><TableHead>Ativa</TableHead></TableRow></TableHeader>
         <TableBody>{rotinas.map((r) => (
           <TableRow key={r.id} className={r.ativa ? "" : "opacity-50"}>
@@ -155,7 +159,7 @@ function Rotinas({ admin }: { admin: boolean }) {
       {admin && <div className="flex gap-2"><Input className="w-96" placeholder="Nome da nova rotina" value={nova} onChange={(e) => setNova(e.target.value)} />
         <Button size="sm" disabled={!nova.trim()} onClick={async () => { await run({ nome: nova.trim(), pacote: "Base", frequencia: "Mensal", chamados_equiv_mes: 1, execucao: "remoto", ordem: rotinas.length + 1 }); setNova(""); }}><Plus className="h-4 w-4 mr-1" /> Incluir</Button></div>}
     </CardContent></Card>
-  );
+  </>);
 }
 
 function Endpoint({ sp, admin }: Ctx) {
@@ -222,7 +226,7 @@ export default function SdConfiguracoes() {
         <Route path="equipe-n2" element={<Equipe {...c} grupo="n2" papeis={["N2"]} titulo="Equipe N2" noturno={false} />} />
         <Route path="campo" element={<Equipe {...c} grupo="campo" papeis={["Campo", "CampoEspecialista"]} titulo="Atendimento em Campo" noturno />} />
         <Route path="sla" element={<Sla {...c} />} />
-        <Route path="rotinas" element={<Rotinas admin={admin} />} />
+        <Route path="rotinas" element={<Rotinas admin={admin} sp={sp} />} />
         <Route path="endpoint" element={<Endpoint {...c} />} />
         <Route path="contrato" element={<Contrato {...c} />} />
         <Route path="pendencias" element={<Pendencias {...c} />} />

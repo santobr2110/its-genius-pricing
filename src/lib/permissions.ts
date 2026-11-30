@@ -207,7 +207,7 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "page.sd.view", label: "Acessar Smart Service Desk", group: "ITO › Smart Service Desk" },
   { key: "page.sd.quote", label: "Montar e salvar cotações de Smart Service Desk", group: "ITO › Smart Service Desk" },
   { key: "page.sd.proposal", label: "Emitir proposta de Smart Service Desk", group: "ITO › Smart Service Desk" },
-  { key: "page.sd.params", label: "Ver parâmetros financeiros do Smart Service Desk", group: "ITO › Smart Service Desk" },
+  { key: "page.sd.params", label: "Ver parâmetros e cadastros do Smart Service Desk", group: "ITO › Smart Service Desk" },
   { key: "page.sd.admin", label: "Administrar parâmetros, rotinas e catálogo do Smart Service Desk", group: "ITO › Smart Service Desk" },
   { key: "page.sd.approve", label: "Aprovar Smart Service Desk abaixo do piso", group: "ITO › Smart Service Desk" },
 ];

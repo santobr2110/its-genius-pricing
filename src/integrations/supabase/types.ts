@@ -2444,6 +2444,7 @@ export type Database = {
         Args: { _key: string; _version: number }
         Returns: undefined
       }
+      sd_parametros_calculo: { Args: never; Returns: Json }
       transfer_pricing_preset: {
         Args: { _new_owner: string; _preset_id: string }
         Returns: undefined

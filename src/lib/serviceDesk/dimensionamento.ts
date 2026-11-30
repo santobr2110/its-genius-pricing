@@ -84,3 +84,14 @@ export function comporPreco(e: EntradaComposicao) {
   const c = cascataNucleo(custoTotal, e.percs, REGRA_SERVICE_DESK);
   return { custoTotal, precoCascata: c.precoVenda, preco: Math.max(c.precoVenda, e.pisoComercial), sigma: c.totalEncargosPerc };
 }
+
+/** Demanda do pool N2: escalonamento do volume + rotinas Base, ao custo por chamado do N2 (uma única parcela). */
+export function custoPoolN2(p: { volumeTotal: number; percEscalonamento: number; rotinasBaseChamadosEquiv: number; custoPorChamadoN2: number }): { demandaChamados: number; custo: number } {
+  const demandaChamados = p.volumeTotal * p.percEscalonamento + p.rotinasBaseChamadosEquiv;
+  return { demandaChamados, custo: demandaChamados * p.custoPorChamadoN2 };
+}
+
+/** Custo de uma visita presencial agendada: mão de obra mais translado. */
+export function custoPorVisita(p: { custoPosicaoPresencial8x5: number; diasUteis: number; horasTurno: number; duracaoHoras: number; translado: number }): number {
+  return p.duracaoHoras * (p.custoPosicaoPresencial8x5 / (p.diasUteis * p.horasTurno)) + p.translado;
+}

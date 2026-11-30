@@ -29,7 +29,7 @@ export function useSdParams() {
   });
   const linhas = q.data ?? [];
   const params = useMemo(() => Object.fromEntries(linhas.map((r) => [r.key, converter(r)])) as Record<string, unknown>, [linhas]);
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sd_params"] }); };
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sd_params"] }); void qc.invalidateQueries({ queryKey: ["sd_parametros_calculo"] }); };
   async function salvar(patch: { key: string; value: unknown; status?: string }[]) {
     if (!can("page.sd.admin")) throw new Error("Sem permissão para alterar parâmetros do Smart Service Desk.");
     for (const p of patch) {

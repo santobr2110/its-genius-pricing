@@ -19,7 +19,7 @@ export function useSdRotinas() {
       return (data ?? []).map((r) => ({ ...r, chamados_equiv_mes: Number(r.chamados_equiv_mes) })) as SdRotinaRow[];
     },
   });
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sd_rotinas"] }); };
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["sd_rotinas"] }); void qc.invalidateQueries({ queryKey: ["sd_parametros_calculo"] }); };
   async function salvar(patch: (Partial<SdRotinaRow> & { id?: string })[]) {
     if (!can("page.sd.admin")) throw new Error("Sem permissão para alterar rotinas do Smart Service Desk.");
     for (const p of patch) {
