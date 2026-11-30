@@ -113,14 +113,16 @@ export interface ResultadoSites {
   postosNoturnos: number; fte12x36: number; custoNoturnoCompartilhado: number; custoSites: number;
 }
 
-/** 24x7: site dimensionado pelo diurno e madrugada num pool 12x36 único; outras janelas: base = diurno + noturno. */
+/** Base do site por janela: Comercial e 24x7 → só o diurno; Estendida → diurno + noturno. Em 24x7 a madrugada vai para um pool 12x36 único e compartilhado; em Comercial ela não é coberta nem custeada (ver alerta madrugadaDescoberta). */
 export function dimensionarSites(e: EntradaSites): ResultadoSites {
   const vazio: ResultadoSites = { sites: [], capacidadeNoturnaPosto: 0, volumeNoturnoTotal: 0, custoDiurno: 0, postosNoturnos: 0, fte12x36: 0, custoNoturnoCompartilhado: 0, custoSites: 0 };
   if (!e.presencialAtivo) return vazio;
   const chamadosPorHora = e.capacidadeCampoMes / (e.diasUteis * e.horasTurno);
   const capacidadeNoturnaPosto = chamadosPorHora * e.horasNoturnas * e.diasCorridos;
   const sites: SiteDimensionado[] = e.sites.map((s) => {
-    const volumeBase = e.janela === "24x7" ? s.volumeDiurno : s.volumeDiurno + s.volumeNoturno;
+    // Estendida é a única janela em que o 8x5 do site absorve a madrugada.
+    // Comercial não vende madrugada (alerta separado); 24x7 cobre pelo pool 12x36 compartilhado.
+    const volumeBase = e.janela === "Estendida" ? s.volumeDiurno + s.volumeNoturno : s.volumeDiurno;
     const fte = volumeBase === 0 ? 0 : Math.ceil(volumeBase / e.capacidadeCampoMes);
     return { ...s, volumeBase, fte, custo: fte * e.custoCampo8x5 };
   });

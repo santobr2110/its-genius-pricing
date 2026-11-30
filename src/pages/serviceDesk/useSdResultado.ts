@@ -61,7 +61,7 @@ export function useSdResultado() {
   const { cfg } = useCfgSd();
   const sp = useSdParamsCalculo();
   return useMemo(() => {
-    const vazio = (erro: string | null) => ({ custoTotal: 0, precoVenda: 0, margem: config.rentabilidadePerc, blocos: [] as BlocoCusto[], erro, sites: null as ResultadoSites | null, rotinasExcluidas: [] as string[] });
+    const vazio = (erro: string | null) => ({ custoTotal: 0, precoVenda: 0, margem: config.rentabilidadePerc, blocos: [] as BlocoCusto[], erro, sites: null as ResultadoSites | null, rotinasExcluidas: [] as string[], madrugadaDescoberta: 0 });
     if (sp.loading) return vazio(null);
     if (sp.erro) return vazio(sp.erro.message);
     let P: ReturnType<typeof resolverParamsSd>;
@@ -90,6 +90,8 @@ export function useSdResultado() {
     const endpoint = custoEndpoint(gates.volumeEndpoints, P.faixas, P.pisoEndpoint);
     const visitas = gates.visitasMes * custoPorVisita({ custoPosicaoPresencial8x5: pos(P.salarioCampo, 0, "posCampo"), diasUteis: P.diasUteis, horasTurno: P.horasTurno, duracaoHoras: P.visitaDuracaoHoras, translado: P.visitaTranslado });
     const fixo = custoFixoContrato({ custoPosicaoN2: custoPosN2, diasUteis: P.diasUteis, horasTurno: P.horasTurno, horasGestao: P.horasGestao, horasRelatorio: P.horasRelatorio, licencaItsm: P.licencaItsm });
+    const volNoturnoTotal = gates.volumeNoturno + (gates.presencialAtivo ? st.volumeNoturnoTotal : 0);
+    const madrugadaDescoberta = gates.janela === "Comercial" && volNoturnoTotal > 0 ? volNoturnoTotal : 0;
     const hoje = new Date().toISOString().slice(0, 10);
     const t = cfg.produtoPadrao ? taxPorProdutoFactory(config.municipio, hoje, tax.codes, tax.rates)(cfg.produtoPadrao) : null;
     const percs: CascataPercs = t
@@ -107,6 +109,6 @@ export function useSdResultado() {
       { id: "visitas", label: "Visitas presenciais agendadas", custo: visitas },
       { id: "fixo", label: "Custo fixo de contrato", custo: fixo },
     ].filter((b) => b.custo !== 0);
-    return { custoTotal: c.custoTotal, precoVenda: c.preco, margem: config.rentabilidadePerc, blocos, erro: null as string | null, sites: st as ResultadoSites | null, rotinasExcluidas };
+    return { custoTotal: c.custoTotal, precoVenda: c.preco, margem: config.rentabilidadePerc, blocos, erro: null as string | null, sites: st as ResultadoSites | null, rotinasExcluidas, madrugadaDescoberta };
   }, [gatesBrutos, sitesQuote, config, tax.codes, tax.rates, central.comissaoTiers, central.irpjCsllPerc, cfg, sp]);
 }

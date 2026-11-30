@@ -59,6 +59,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <SubNav items={ITEMS} />
       {r.erro && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{r.erro}. O preço fica zerado até o parâmetro ser cadastrado em Configurações.</p>}
       {r.rotinasExcluidas?.length > 0 && <p role="status" className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">{r.rotinasExcluidas.length} rotinas preventivas de execução presencial foram excluídas do custo porque o atendimento presencial não está ativo: {r.rotinasExcluidas.join(", ")}. Para incluí-las, ative o Gate 9 e cadastre ao menos um site, ou use visitas presenciais agendadas.</p>}
+      {r.madrugadaDescoberta > 0 && <p role="status" className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">⚠ Janela Comercial não cobre madrugada: {r.madrugadaDescoberta.toLocaleString("pt-BR")} chamados noturnos (remotos e de sites) não estão sendo atendidos nem custeados. Mude a janela para Estendida ou 24x7.</p>}
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p> : children}
     </div>
   );

@@ -79,3 +79,5 @@
 - [x] Regime Dedicado, exclusividade, motor de sites, tela Sites, custo no preço e alerta de rotinas; 47 testes.
 - [ ] Tela de Gates/Configurador ainda não existe (placeholder): exclusividade e travas de modalidade sem tela.
 - [x] Usuário decidiu manter rotinas.fieldExigeSitePresencial desligado (a confirmar).
+- [x] SD6: janela Comercial não custeia madrugada nos sites; alerta de madrugada descoberta.
+- [ ] Alerta madrugadaDescoberta sem teste automatizado: o projeto não tem utilitário de teste de hook.

@@ -85,7 +85,7 @@ export default function SdSites() {
           </dl>
         </Card>
       )) : (
-        <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">Sem janela 24x7 não existe equipe de madrugada. O volume noturno registrado é absorvido pelo time 8x5 do próprio site.</p>
+        <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">{gates.janela === "Estendida" ? "Sem janela 24x7 não existe equipe de madrugada. O volume noturno registrado é absorvido pelo time 8x5 do próprio site." : "Janela Comercial não cobre madrugada: o volume noturno não é atendido nem custeado. Mude a janela para Estendida ou 24x7."}</p>
       )}
     </div>
   );
