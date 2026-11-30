@@ -16,7 +16,7 @@ const FIN: Item[] = [
   { to: `${BASE}/financeiro/impostos`, label: "Impostos & Markup", icon: Calculator, desc: "Produto fiscal e município" },
   { to: `${BASE}/financeiro/comissoes`, label: "Comissões", icon: TableIcon, desc: "Escala Selbetti" },
 ];
-export const SD_CFG: Item[] = ["operacao:Parâmetros de Operação", "equipe-n1:Equipe N1", "equipe-n2:Equipe N2", "campo:Atendimento em Campo", "sla:SLA e Fila", "rotinas:Rotinas Preventivas", "endpoint:Ferramenta de Endpoint", "contrato:Contrato"]
+export const SD_CFG: Item[] = ["operacao:Parâmetros de Operação", "equipe-n1:Equipe N1", "equipe-n2:Equipe N2", "campo:Atendimento em Campo", "sla:SLA e Fila", "rotinas:Rotinas Preventivas", "endpoint:Ferramenta de Endpoint", "contrato:Contrato", "pendencias:Pendências"]
   .map((s) => { const [k, l] = s.split(":"); return { to: `${BASE}/configuracoes/${k}`, label: l, icon: Settings }; });
 const btn = (a: boolean) => cn("gap-1.5 text-xs h-8", a && "border-primary/60 bg-primary/10 text-foreground");
 
@@ -54,7 +54,7 @@ export default function SdLayout() {
             <NavBtn to={`${BASE}/proposta`} label="Proposta" icon={FileSignature} />
             <NavBtn to={`${BASE}/cotacoes`} label="Cotações" icon={FolderOpen} />
             <NavMenu label="Financeiro" icon={DollarSign} items={FIN} prefix={`${BASE}/financeiro`} />
-            {can("page.sd.admin") && <NavMenu label="Configurações" icon={Settings} items={SD_CFG} prefix={`${BASE}/configuracoes`} />}
+            {can("page.sd.view") && <NavMenu label="Configurações" icon={Settings} items={SD_CFG} prefix={`${BASE}/configuracoes`} />}
             <ThemeToggle /><UserMenu />
           </div>
         </div>

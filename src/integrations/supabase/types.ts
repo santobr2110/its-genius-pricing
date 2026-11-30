@@ -1268,6 +1268,126 @@ export type Database = {
         }
         Relationships: []
       }
+      sd_params: {
+        Row: {
+          descricao: string | null
+          grupo: string
+          key: string
+          label: string
+          ordem: number
+          status: string
+          tipo: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          descricao?: string | null
+          grupo: string
+          key: string
+          label: string
+          ordem?: number
+          status?: string
+          tipo?: string
+          updated_at?: string
+          updated_by?: string | null
+          value: Json
+        }
+        Update: {
+          descricao?: string | null
+          grupo?: string
+          key?: string
+          label?: string
+          ordem?: number
+          status?: string
+          tipo?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      sd_perfis: {
+        Row: {
+          ativo: boolean
+          id: string
+          ordem: number
+          padrao: boolean
+          papel: string
+          salario_base: number
+          senioridade: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          id?: string
+          ordem?: number
+          padrao?: boolean
+          papel: string
+          salario_base: number
+          senioridade: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          id?: string
+          ordem?: number
+          padrao?: boolean
+          papel?: string
+          salario_base?: number
+          senioridade?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sd_rotinas: {
+        Row: {
+          ativa: boolean
+          automatizada: boolean
+          chamados_equiv_mes: number
+          execucao: string
+          frequencia: string
+          id: string
+          nome: string
+          ordem: number
+          pacote: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          ativa?: boolean
+          automatizada?: boolean
+          chamados_equiv_mes: number
+          execucao?: string
+          frequencia: string
+          id?: string
+          nome: string
+          ordem?: number
+          pacote: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ativa?: boolean
+          automatizada?: boolean
+          chamados_equiv_mes?: number
+          execucao?: string
+          frequencia?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          pacote?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       service_code_iss: {
         Row: {
           a_confirmar: boolean

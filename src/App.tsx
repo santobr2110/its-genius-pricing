@@ -195,7 +195,7 @@ const App = () => (
                 <Route path="financeiro" element={<SdResultado />} />
                 <Route path="financeiro/impostos" element={<SdImpostos />} />
                 <Route path="financeiro/comissoes" element={<SdComissoes />} />
-                <Route path="configuracoes/*" element={<ProtectedRoute permission="page.sd.admin"><SdConfiguracoes /></ProtectedRoute>} />
+                <Route path="configuracoes/*" element={<SdConfiguracoes />} />
               </Route>
               {/* bodyshop oferta removida */}
               <Route path="/profissionais-alocados" element={<ProtectedRoute group="ito" offering="profissionais-alocados" permission="page.prof.view"><BodyshopLayout /></ProtectedRoute>}>

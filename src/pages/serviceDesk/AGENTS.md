@@ -2,4 +2,7 @@
 - Persistent state keys always start with `SMART_SERVICE_DESK_NS` — usePersistentState otherwise prefixes `ito.smart-ito.`.
 - Taxes/IR/commission tiers come only from useTaxCodes + useParametrosFinanceiros; offering-level fiscal SKU and commission rule live in app_defaults key `ito.smart-service-desk.financeiro` (writable by page.sd.admin) — no new tables in SD1.
 - Engine is pure in src/lib/serviceDesk/ (erlang.ts, dimensionamento.ts) and receives position costs already resolved; Pool never applies the Erlang floor (FTE, 24x7 post fraction, 8x5 reinforcement), tested against the validated spreadsheet in serviceDeskMotor.test.ts — never edit expected values.
-- Price uses cascataNucleo with REGRA_SERVICE_DESK; until a fiscal SKU is chosen, useSdResultado uses PARAMS_PROVISORIOS (spreadsheet divisor 0.5673), removed in SD3.
+- Price uses cascataNucleo with REGRA_SERVICE_DESK; until a fiscal SKU is chosen, Σ comes from sd_params `financeiro.sigmaSemProdutoFiscal` (spreadsheet divisor 0.5673).
+- System parameters live only in sd_params / sd_perfis (padrao row per papel) / sd_rotinas (read: any authenticated; write: page.sd.admin); useSdResultado resolves them via resolverParamsSd, and a missing key raises a visible error, never a silent default — prevents hidden repricing.
+- Quote inputs (gates, config, sites — SD_CLIENT_FIELDS in src/lib/serviceDesk/clientProfileFields.ts) live only in useSdState; nothing crosses between quote state and sd_* tables.
+- Configurações screens open for page.sd.view in read-only mode; editing requires page.sd.admin (enforced in RLS too). Routines are never deleted, only deactivated.

@@ -53,10 +53,11 @@ function useBase() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { loading } = useBase();
+  const { loading, r } = useBase();
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <SubNav items={ITEMS} />
+      {r.erro && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{r.erro}. O preço fica zerado até o parâmetro ser cadastrado em Configurações.</p>}
       {loading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p> : children}
     </div>
   );

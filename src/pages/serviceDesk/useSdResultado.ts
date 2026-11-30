@@ -8,20 +8,31 @@ import type { CascataPercs } from "@/lib/pricing/cascata";
 import { comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, resolveRegime } from "@/lib/serviceDesk/dimensionamento";
 import { useSdState } from "./useSdState";
 import { useCfgSd } from "./useSdFinanceiroCfg";
+import { sdNum, useSdParams } from "@/hooks/useSdParams";
+import { useSdPerfis, type SdPerfilRow } from "@/hooks/useSdPerfis";
 
 /** Bloco de custo do dimensionamento. */
 export interface BlocoCusto { id: string; label: string; custo: number }
 
-// PROVISÓRIO — sai na SD3, quando os parâmetros ganham tela própria. Valores da planilha validada (Prompt SD2 §3).
-const PARAMS_PROVISORIOS = {
-  diasUteis: 22, horasTurno: 8, horasNoturnas: 8, diasCorridos: 30, ocupacao: 0.75, ahtMinutos: 15, tmeAlvoSegundos: 40,
-  percPico: { Varejo: 0.4, Industria: 0.35, Servicos: 0.25 },
-  posicao: { encargos: 0.66, beneficios: 1381.52, gestaoSupervisao: 0.05, equipamentos: 350 },
-  salarioN1: 2500, salarioN2: 3221.73, adicionalNoturno: 0.4, fatorPenalizacao: 1.3,
-  horasGestao: 8, horasRelatorio: 6, licencaItsm: 200, pisoComercial: 0,
-  /** Σ equivalente ao divisor 0,5673 (ROI 20%), usado enquanto não há produto fiscal escolhido em Impostos & Markup. */
-  sigmaSemProdutoFiscal: 43.27,
-};
+/** Parâmetros de sistema resolvidos de sd_params + sd_perfis (padrão de N1/N2). Lança erro se faltar algo. */
+export function resolverParamsSd(params: Record<string, unknown>, perfis: SdPerfilRow[]) {
+  const n = (k: string) => sdNum(params, k);
+  const sal = (papel: string) => {
+    const p = perfis.find((x) => x.papel === papel && x.padrao && x.ativo);
+    if (!p) throw new Error(`Perfil padrão de ${papel} não cadastrado no Smart Service Desk.`);
+    return p.salario_base;
+  };
+  const grupoPos = (g: string) => ({ encargos: n(`${g}.encargos`), beneficios: n(`${g}.beneficios`), gestaoSupervisao: n(`${g}.gestaoSupervisao`), equipamentos: n(`${g}.equipamentos`) });
+  return {
+    diasUteis: n("operacao.diasUteis"), horasTurno: n("operacao.horasTurno"), horasNoturnas: n("operacao.horasNoturnas"), diasCorridos: n("operacao.diasCorridos"),
+    ocupacao: n("operacao.ocupacao"), ahtMinutos: n("operacao.ahtMinutos"), tmeAlvoSegundos: n("sla.tmeAlvoSegundos"),
+    percPico: { Varejo: n("sla.picoVarejo"), Industria: n("sla.picoIndustria"), Servicos: n("sla.picoServicos") } as Record<string, number>,
+    posN1: grupoPos("n1"), posN2: grupoPos("n2"),
+    salarioN1: sal("N1"), salarioN2: sal("N2"), adicionalNoturno: n("n1.adicionalNoturno"), fatorPenalizacao: n("operacao.fatorPenalizacaoSemidedicado"),
+    horasGestao: n("contrato.horasGestao"), horasRelatorio: n("contrato.horasRelatorio"), licencaItsm: n("contrato.licencaItsm"), pisoComercial: n("contrato.pisoComercial"),
+    sigmaSemProdutoFiscal: n("financeiro.sigmaSemProdutoFiscal"),
+  };
+}
 
 /** Resultado do Smart Service Desk pelo motor puro de lib/serviceDesk. */
 export function useSdResultado() {
@@ -29,16 +40,21 @@ export function useSdResultado() {
   const tax = useTaxCodes();
   const central = useParametrosFinanceiros();
   const { cfg } = useCfgSd();
+  const sp = useSdParams();
+  const sf = useSdPerfis();
   return useMemo(() => {
-    const P = PARAMS_PROVISORIOS;
-    const pos = (salarioBase: number, adicionalNoturno: number) => custoPorPosicao({ salarioBase, adicionalNoturno, ...P.posicao });
+    const vazio = (erro: string | null) => ({ custoTotal: 0, precoVenda: 0, margem: config.rentabilidadePerc, blocos: [] as BlocoCusto[], erro });
+    if (sp.loading || sf.loading) return vazio(null);
+    let P: ReturnType<typeof resolverParamsSd>;
+    try { P = resolverParamsSd(sp.params, sf.perfis); } catch (e) { return vazio((e as Error).message); }
+    const pos = (salarioBase: number, adicionalNoturno: number, g: "posN1" | "posN2") => custoPorPosicao({ salarioBase, adicionalNoturno, ...P[g] });
     const regime = resolveRegime(gates.modalidade, gates.itsm);
     const n1 = dimensionarN1({
       ...P, regime, janela: gates.janela, volDiurno: gates.volumeDiurno, volNoturno: gates.volumeNoturno,
       percPico: P.percPico[gates.tipoOperacao] ?? P.percPico.Servicos,
-      custoPosicao8x5: pos(P.salarioN1, 0), custoPosicao12x36: pos(P.salarioN1, P.adicionalNoturno),
+      custoPosicao8x5: pos(P.salarioN1, 0, "posN1"), custoPosicao12x36: pos(P.salarioN1, P.adicionalNoturno, "posN1"),
     });
-    const fixo = custoFixoContrato({ custoPosicaoN2: pos(P.salarioN2, 0), diasUteis: P.diasUteis, horasTurno: P.horasTurno, horasGestao: P.horasGestao, horasRelatorio: P.horasRelatorio, licencaItsm: P.licencaItsm });
+    const fixo = custoFixoContrato({ custoPosicaoN2: pos(P.salarioN2, 0, "posN2"), diasUteis: P.diasUteis, horasTurno: P.horasTurno, horasGestao: P.horasGestao, horasRelatorio: P.horasRelatorio, licencaItsm: P.licencaItsm });
     const hoje = new Date().toISOString().slice(0, 10);
     const t = cfg.produtoPadrao ? taxPorProdutoFactory(config.municipio, hoje, tax.codes, tax.rates)(cfg.produtoPadrao) : null;
     const percs: CascataPercs = t
@@ -50,6 +66,6 @@ export function useSdResultado() {
       { id: "n1", label: `Equipe N1 (${regime})`, custo: n1.custoN1 },
       { id: "fixo", label: "Custo fixo de contrato", custo: fixo },
     ];
-    return { custoTotal: c.custoTotal, precoVenda: c.preco, margem: config.rentabilidadePerc, blocos };
-  }, [gates, config, tax.codes, tax.rates, central.comissaoTiers, central.irpjCsllPerc, cfg]);
+    return { custoTotal: c.custoTotal, precoVenda: c.preco, margem: config.rentabilidadePerc, blocos, erro: null as string | null };
+  }, [gates, config, tax.codes, tax.rates, central.comissaoTiers, central.irpjCsllPerc, cfg, sp.loading, sp.params, sf.loading, sf.perfis]);
 }
