@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -18,10 +17,13 @@ import { useTaxCodes } from "@/hooks/useTaxCodes";
 import { useParametrosFinanceiros } from "@/hooks/useParametrosFinanceiros";
 import { taxPorProdutoFactory } from "@/lib/pricing/taxRates";
 import { comissaoFromRent } from "@/lib/comissaoRentabilidade";
-import { SMART_SERVICE_DESK_NS } from "@/lib/offerings";
 import SubNav from "@/pages/treinamento/financeiro/SubNav";
 import { useSdResultado } from "./useSdResultado";
 import { SD_BASE, useSdState } from "./useSdState";
+import { useCfgSd } from "./useSdFinanceiroCfg";
+
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const pct = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 
 // Telas idênticas às do Financeiro do Pacote de Horas/Treinamento. Alíquotas e políticas vêm só do cadastro central.
 const BASE = `${SD_BASE}/financeiro`;
@@ -30,31 +32,6 @@ const ITEMS = [
   { to: `${BASE}/impostos`, label: "Impostos & Markup", icon: Calculator },
   { to: `${BASE}/comissoes`, label: "Comissões", icon: TableIcon },
 ];
-/** Produto fiscal e regra de comissão da oferta (app_defaults; gravação por page.sd.admin). */
-const CFG_KEY = `${SMART_SERVICE_DESK_NS}financeiro`;
-interface CfgSd { produtoPadrao?: string; comissaoRegra?: string }
-const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const pct = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
-
-function useCfgSd() {
-  const qc = useQueryClient(); const { user } = useAuth();
-  const q = useQuery({
-    queryKey: [CFG_KEY],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("app_defaults").select("value").eq("key", CFG_KEY).maybeSingle();
-      if (error) throw error;
-      return (data?.value ?? {}) as CfgSd;
-    },
-  });
-  const salvar = async (patch: CfgSd) => {
-    const value = { ...(q.data ?? {}), ...patch };
-    const { error } = await supabase.from("app_defaults").upsert({ key: CFG_KEY, value: value as never, updated_by: user?.id ?? null }, { onConflict: "key" });
-    if (error) throw error;
-    await qc.invalidateQueries({ queryKey: [CFG_KEY] });
-  };
-  return { cfg: q.data ?? {}, loading: q.isLoading, salvar };
-}
-
 function useBase() {
   const st = useSdState();
   const r = useSdResultado();
@@ -128,7 +105,7 @@ export function SdResultado() {
           {L("(−) Impostos (PIS + COFINS + ISS)", -impostos, p(impostos))}
           {L("(−) Comissão", -comissao, p(comissao))}
           {r.blocos.map((bl) => <div key={bl.id}>{L(`(−) ${bl.label}`, -bl.custo, p(bl.custo))}</div>)}
-          {L("(−) Custo da operação", -custo, p(custo))}
+          {!r.blocos.length && L("(−) Custo da operação", -custo, p(custo))}
           {enc > 0 && L("(−) Encargos financeiros", -enc, p(enc))}
           <Separator className="my-2" />
           {L("Lucro antes do IR", lucroAntesIR, p(lucroAntesIR), true)}

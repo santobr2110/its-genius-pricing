@@ -186,3 +186,8 @@ export function percsFromState(s: {
     irpjCsll: s.irpjCsllPerc, encFinanc: s.encFinancPerc, lucro: s.lucroPerc,
   };
 }
+
+/** Smart Service Desk (lib/serviceDesk/dimensionamento.ts): sem teto; Σ ≥ 100 ⇒ PV 0 (oferta nova, sem histórico a preservar). */
+export const REGRA_SERVICE_DESK: RegraTetoSigma = {
+  zerarNegativos: true, sigmaPiso: null, sigmaTeto: null, divisor: "restante", semDivisor: "zero", ordem: ["pis", "cofins", "iss", "comissao", "irpjCsll", "encFinanc", "lucro"],
+};
