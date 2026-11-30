@@ -63,9 +63,12 @@ function Tecnologias({ niveis, tecnologias, refresh }: PhCadastro) {
   );
 }
 
+/** Editadas no menu Financeiro (SKU fiscal e regra de comissão), como no Treinamento. */
+const FINANCEIRO_KEYS = ["produto_padrao", "comissao_regra"];
+
 function Params({ params, refresh, conteudo }: PhCadastro & { conteudo: boolean }) {
   const { user } = useAuth();
-  const filtro = useMemo(() => params.filter((p) => p.key.startsWith("proposta_") && p.key !== "proposta_cidade" ? conteudo : !conteudo), [params, conteudo]);
+  const filtro = useMemo(() => params.filter((p) => !FINANCEIRO_KEYS.includes(p.key) && (p.key.startsWith("proposta_") && p.key !== "proposta_cidade" ? conteudo : !conteudo)), [params, conteudo]);
   const [rows, setRows] = useState<PhParam[]>(filtro);
   useEffect(() => setRows(filtro), [filtro]);
   const set = (k: string, p: Partial<PhParam>) => setRows((r) => r.map((x) => (x.key === k ? { ...x, ...p } : x)));
