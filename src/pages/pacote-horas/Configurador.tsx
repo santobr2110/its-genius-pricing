@@ -1,0 +1,278 @@
+import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, Download, FilePlus2, Layers, Loader2, Lock, Plus, Save, Trash2, Upload, Wand2 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
+import ApprovalBadge from "@/components/approval/ApprovalBadge";
+import { parcelasDeLinhas } from "@/lib/pricing/reformaTributaria";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePricingApproval } from "@/hooks/usePricingApproval";
+import { usePhCotacoes } from "@/hooks/usePhCotacoes";
+import { tecnologiasDoNivel, type Modalidade, type PhTemplate } from "@/lib/pacoteHoras/calc";
+import { congelar, CONFIG_PH_PADRAO, type AtividadePh, type ItemResultadoPh, type LinhaPacotePh } from "@/lib/pacoteHoras/carrinho";
+import { baixarPlanilhaPadrao, lerPlanilha, paraAtividades, validarLinha, type LinhaImportada } from "@/lib/pacoteHoras/planilha";
+import { COTACAO_PH_VAZIA } from "./usePhState";
+import { usePhResultado } from "./usePhResultado";
+
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const pct2 = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+const hrs = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`;
+const novoId = () => Math.random().toString(36).slice(2, 10);
+
+export default function PhConfigurador() {
+  const { can, user } = useAuth();
+  const R = usePhResultado();
+  const { cad, st, res, vivo, congeladoIntacto, diffs, entradasVivas, globaisVivos, rentabilidadeCotacao, pctGp, params, municipios } = R;
+  const { linhas, setLinhas, atividades, setAtividades, config, setConfig, atual, setAtual, snapshot, setSnapshot } = st;
+  const cot = usePhCotacoes();
+  const [salvando, setSalvando] = useState(false);
+  const [tplOpen, setTplOpen] = useState(false);
+  const [importadas, setImportadas] = useState<LinhaImportada[] | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const podeCotar = can("page.ph.quote");
+  const m = config.modalidade;
+  const approval = usePricingApproval({ offering: "pacote-horas", targetType: "pricing_preset", targetId: atual.id, rentPct: res.rentabilidadePerc,
+    summary: { cliente: atual.cliente, valor: res.precoFinalTotal, codigo: atual.codigo } });
+  const tecAtivas = useMemo(() => cad.tecnologias.filter((t) => t.ativo), [cad.tecnologias]);
+  const nivelNome = (id: string) => cad.niveis.find((n) => n.id === id)?.nome ?? "—";
+  const itemDe = (id: string) => res.itens.find((i) => i.entrada.itemId === id);
+
+  const updL = (id: string, p: Partial<LinhaPacotePh>) => setLinhas(linhas.map((l) => (l.id === id ? { ...l, ...p } : l)));
+  const updA = (id: string, p: Partial<AtividadePh>) => setAtividades(atividades.map((a) => (a.id === id ? { ...a, ...p } : a)));
+
+  const gravar = async () => {
+    const falta = [[atual.cliente, "Nome do Cliente"], [atual.gerenteConta, "Gerente de Conta"], [atual.especialistaBU, "Especialista da BU"], [atual.salesforce, "No. Oportunidade Sales Force"], [atual.arquitetoBU, "Arquiteto BU"]]
+      .filter(([v]) => !v?.trim()).map(([, l]) => l);
+    if (falta.length) return toast.error(`Preencha: ${falta.join(", ")}`);
+    const nome = atual.nome.trim() || atual.cliente.trim();
+    setSalvando(true);
+    try {
+      const snap = congelar(m, linhas, atividades, entradasVivas, globaisVivos, config.municipio, user?.id ?? "", R.tiersVivos, snapshot?.versao ?? 0);
+      const r = await cot.salvar(atual.id, nome, atual.cliente, { linhas, atividades, config, snapshot: snap,
+        resumo: { custoTotal: vivo.custoTotal, precoFinalTotal: vivo.precoFinalTotal, rentabilidadePerc: vivo.rentabilidadePerc } }, atual);
+      setSnapshot(snap); setAtual({ ...atual, id: r.id, nome, codigo: r.codigo ?? atual.codigo });
+      toast.success("Cotação salva e valores congelados");
+    } catch (e) { toast.error((e as Error).message); } finally { setSalvando(false); }
+  };
+  const nova = () => {
+    if ((linhas.length || atividades.length) && !confirm("Começar uma nova cotação? O que já foi salvo continua em Cotações.")) return;
+    setLinhas([]); setAtividades([]); setConfig({ ...CONFIG_PH_PADRAO, municipio: params.municipioPadrao }); setAtual(COTACAO_PH_VAZIA); setSnapshot(null);
+  };
+  const aplicarTemplate = (t: PhTemplate) => {
+    if (t.modalidade === "pacote") setLinhas((t.estrutura.linhas ?? []).map((l) => ({ id: novoId(), nivelId: l.nivelId, horas: l.horas, tecnologiaIds: [...l.tecnologiaIds], descontoPerc: 0 })));
+    else setAtividades((t.estrutura.atividades ?? []).map((a) => ({ id: novoId(), ...a })));
+    setTplOpen(false); toast.success(`Template "${t.nome}" carregado — preços recalculados pelo cadastro atual`);
+  };
+  const importar = async (f: File) => {
+    try { setImportadas(lerPlanilha(await f.arrayBuffer(), cad.tecnologias)); } catch { toast.error("Não foi possível ler a planilha."); }
+  };
+
+  if (R.loading) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p>;
+  if (cad.error) return <p className="text-sm text-destructive">Você não tem acesso ao cadastro do Pacote de Horas. Peça a permissão "Acessar Pacote de Horas" a um administrador.</p>;
+  const publicados = cad.templates.filter((t) => t.status === "publicado" && t.ativo && t.modalidade === m);
+  const fases = Array.from(new Set(atividades.map((a) => a.fase)));
+
+  return (
+    <div className="space-y-4">
+      {snapshot && (
+        <div className={`flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm ${congeladoIntacto ? "border-primary/40 bg-primary/5" : "border-destructive/40 bg-destructive/5"}`}>
+          <Lock className="h-4 w-4 text-primary shrink-0" />
+          <span>{congeladoIntacto
+            ? <>Valores congelados em {new Date(snapshot.congeladoEm).toLocaleDateString("pt-BR")} · versão {snapshot.versao}{diffs.length ? ` · ${diffs.length} parâmetro(s) mudaram desde então (salve de novo para reavaliar)` : ""}</>
+            : <>Cotação alterada desde o congelamento: os valores usam o cadastro atual e serão congelados ao salvar.</>}</span>
+        </div>
+      )}
+
+      <Card><CardContent className="pt-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {([["cliente", "Nome do Cliente *"], ["gerenteConta", "Gerente de Conta *"], ["especialistaBU", "Especialista da BU *"], ["salesforce", "No. Oportunidade Sales Force *"], ["arquitetoBU", "Arquiteto BU *"], ["nome", "Nome da cotação (opcional)"]] as const).map(([k, l]) => (
+            <div key={k} className="space-y-1"><Label className="text-xs text-muted-foreground">{l}</Label><Input value={atual[k] ?? ""} onChange={(e) => setAtual({ ...atual, [k]: e.target.value })} /></div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {atual.codigo && <Badge variant="outline" className="font-mono">{atual.codigo}</Badge>}
+          <Button variant="outline" onClick={nova}><FilePlus2 className="h-4 w-4 mr-1" /> Nova</Button>
+          <Button onClick={gravar} disabled={salvando || !podeCotar || (m === "pacote" ? !linhas.length : !atividades.length)}><Save className="h-4 w-4 mr-1" /> Salvar</Button>
+        </div>
+      </CardContent></Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start">
+        <div className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row flex-wrap items-center justify-between gap-3">
+              <Tabs value={m} onValueChange={(v) => setConfig({ ...config, modalidade: v as Modalidade })}>
+                <TabsList><TabsTrigger value="pacote">Pacote de Horas</TabsTrigger><TabsTrigger value="consultoria">Consultoria pontual</TabsTrigger></TabsList>
+              </Tabs>
+              <Button variant="outline" size="sm" onClick={() => setTplOpen(true)}><Layers className="h-4 w-4 mr-1" /> Partir de template</Button>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="space-y-1"><Label className="text-xs text-muted-foreground">Rentabilidade %</Label><Input type="number" step="0.5" value={rentabilidadeCotacao} onChange={(e) => setConfig({ ...config, rentabilidadePerc: Number(e.target.value) || 0 })} /></div>
+              <div className="space-y-1"><Label className="text-xs text-muted-foreground">Município (ISS)</Label>
+                <Select value={config.municipio} onValueChange={(v) => setConfig({ ...config, municipio: v })}><SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{(municipios.length ? municipios : [config.municipio]).map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-1"><Label className="text-xs text-muted-foreground">Desconto total %</Label><Input type="number" step="0.5" value={config.descontoTotalPerc} onChange={(e) => setConfig({ ...config, descontoTotalPerc: Number(e.target.value) || 0 })} /></div>
+              {m === "consultoria" && <div className="space-y-1"><Label className="text-xs text-muted-foreground">% Gestão de projeto</Label><Input type="number" step="1" value={pctGp} onChange={(e) => setConfig({ ...config, pctGpConsultoria: Number(e.target.value) || 0 })} /></div>}
+            </CardContent>
+          </Card>
+
+          {m === "pacote" ? (
+            <Card>
+              <CardHeader className="pb-2 flex flex-row items-center justify-between"><CardTitle className="text-base">Pacotes</CardTitle>
+                <Button size="sm" disabled={!cad.niveis.length} onClick={() => setLinhas([...linhas, { id: novoId(), nivelId: cad.niveis[0].id, horas: 10, tecnologiaIds: [], descontoPerc: 0 }])}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button></CardHeader>
+              <CardContent className="space-y-3">
+                {!linhas.length && <p className="text-sm text-muted-foreground">Adicione um pacote para começar.</p>}
+                {linhas.map((l) => {
+                  const r = itemDe(l.id); const perm = tecnologiasDoNivel(l.nivelId, cad.niveis, cad.tecnologias);
+                  return (
+                    <div key={l.id} className="rounded-lg border p-3 space-y-2">
+                      <div className="grid grid-cols-2 md:grid-cols-[150px_100px_1fr_100px_auto] gap-2 items-end">
+                        <div className="space-y-1"><Label className="text-xs">Nível</Label>
+                          <Select value={l.nivelId} onValueChange={(v) => updL(l.id, { nivelId: v, tecnologiaIds: l.tecnologiaIds.filter((id) => tecnologiasDoNivel(v, cad.niveis, cad.tecnologias).some((t) => t.id === id)) })}>
+                            <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{cad.niveis.map((n) => <SelectItem key={n.id} value={n.id}>{n.nome}</SelectItem>)}</SelectContent></Select></div>
+                        <div className="space-y-1"><Label className="text-xs">Horas</Label><Input type="number" min={1} step={1} value={l.horas} onChange={(e) => updL(l.id, { horas: Math.trunc(Number(e.target.value)) || 0 })} /></div>
+                        <div className="space-y-1"><Label className="text-xs">Tecnologias cobertas</Label>
+                          <Popover><PopoverTrigger asChild><Button variant="outline" className="w-full justify-start truncate font-normal">{l.tecnologiaIds.length ? `${l.tecnologiaIds.length} selecionada(s)` : "Selecionar…"}</Button></PopoverTrigger>
+                            <PopoverContent className="w-80 max-h-80 overflow-y-auto space-y-1">
+                              {perm.map((t) => (
+                                <label key={t.id} className="flex items-center gap-2 text-sm py-0.5"><Checkbox checked={l.tecnologiaIds.includes(t.id)}
+                                  onCheckedChange={(c) => updL(l.id, { tecnologiaIds: c ? [...l.tecnologiaIds, t.id] : l.tecnologiaIds.filter((x) => x !== t.id) })} />
+                                  <span className="flex-1">{t.nome}</span><span className="text-[10px] text-muted-foreground">{t.familia}</span></label>
+                              ))}
+                            </PopoverContent></Popover></div>
+                        <div className="space-y-1"><Label className="text-xs">Desconto %</Label><Input type="number" step="0.5" value={l.descontoPerc} onChange={(e) => updL(l.id, { descontoPerc: Number(e.target.value) || 0 })} /></div>
+                        <Button variant="ghost" size="icon" aria-label="Remover pacote" onClick={() => setLinhas(linhas.filter((x) => x.id !== l.id))}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                      <ResumoItem r={r} />
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader className="pb-2 flex flex-row flex-wrap items-center justify-between gap-2"><CardTitle className="text-base">Estrutura do projeto</CardTitle>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => baixarPlanilhaPadrao(cad.niveis, cad.tecnologias)}><Download className="h-4 w-4 mr-1" /> Baixar planilha padrão</Button>
+                  <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4 mr-1" /> Importar planilha</Button>
+                  <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importar(f); e.target.value = ""; }} />
+                  <Button size="sm" disabled={!tecAtivas.length} onClick={() => setAtividades([...atividades, { id: novoId(), fase: fases[fases.length - 1] ?? "1. Fase", atividade: "", tecnologiaId: tecAtivas[0].id, horas: 1 }])}><Plus className="h-4 w-4 mr-1" /> Atividade</Button>
+                </div></CardHeader>
+              <CardContent
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) importar(f); }}>
+                {!atividades.length && <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">Arraste a planilha aqui, importe ou adicione atividades manualmente.</p>}
+                {fases.map((f) => {
+                  const ats = atividades.filter((a) => a.fase === f);
+                  const sub = ats.reduce((s, a) => { const r = itemDe(a.id); return { h: s.h + a.horas, c: s.c + (r?.custoExecucao ?? 0) }; }, { h: 0, c: 0 });
+                  return (
+                    <div key={f} className="mb-4">
+                      <div className="flex items-center justify-between text-sm font-semibold mb-1"><span>{f}</span><span className="text-xs text-muted-foreground">{hrs(sub.h)} · custo {brl(sub.c)}</span></div>
+                      <Table><TableHeader><TableRow><TableHead className="w-40">Fase</TableHead><TableHead>Atividade</TableHead><TableHead className="w-52">Tecnologia</TableHead><TableHead className="w-20">Nível</TableHead><TableHead className="w-20">Horas</TableHead><TableHead className="w-24 text-right">Custo</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
+                        <TableBody>{ats.map((a) => {
+                          const t = cad.tecnologias.find((x) => x.id === a.tecnologiaId); const r = itemDe(a.id);
+                          return (
+                            <TableRow key={a.id}>
+                              <TableCell><Input className="h-8" value={a.fase} onChange={(e) => updA(a.id, { fase: e.target.value })} /></TableCell>
+                              <TableCell><Input className="h-8" value={a.atividade} onChange={(e) => updA(a.id, { atividade: e.target.value })} /></TableCell>
+                              <TableCell><Select value={a.tecnologiaId} onValueChange={(v) => updA(a.id, { tecnologiaId: v })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                                <SelectContent>{tecAtivas.map((x) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}</SelectContent></Select></TableCell>
+                              <TableCell className="text-xs">{t ? nivelNome(t.nivel_id) : "—"}</TableCell>
+                              <TableCell><Input className="h-8" type="number" min={1} value={a.horas} onChange={(e) => updA(a.id, { horas: Math.trunc(Number(e.target.value)) || 0 })} /></TableCell>
+                              <TableCell className="text-right text-xs tabular-nums">{r?.erros.length ? <span className="text-destructive" title={r.erros.join(" ")}>erro</span> : brl(r?.custoExecucao ?? 0)}</TableCell>
+                              <TableCell><Button variant="ghost" size="icon" aria-label="Remover atividade" onClick={() => setAtividades(atividades.filter((x) => x.id !== a.id))}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                            </TableRow>
+                          );
+                        })}</TableBody></Table>
+                    </div>
+                  );
+                })}
+                {atividades.length > 0 && (
+                  <div className="rounded-md bg-muted/40 p-3 text-sm grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <span>Execução: <b>{hrs(res.horasExecucao)}</b></span>
+                    <span>Gestão de projeto ({pct2(pctGp)}): <b>{hrs(res.horasGp)}</b> · {brl(res.custoGp)}</span>
+                    <span>Custo total: <b>{brl(res.custoTotal)}</b></span>
+                    <span>Preço: <b>{brl(res.precoFinalTotal)}</b></span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Card className="lg:sticky lg:top-16">
+          <CardHeader className="pb-2"><CardTitle className="text-base">Resultado</CardTitle></CardHeader>
+          <CardContent className="space-y-1.5 text-sm">
+            {([["Horas de execução", hrs(res.horasExecucao)], ["Custo execução", brl(res.custoExecucao)], ["Custo gestão de projeto", brl(res.custoGp)], ["Custo total", brl(res.custoTotal)],
+              ["Custo-hora médio", brl(res.custoHoraMedio)], ["Preço de tabela", brl(res.precoTabelaTotal)], ["Descontos", `− ${brl(res.precoTabelaTotal - res.precoFinalTotal)}`],
+              ["Preço final", brl(res.precoFinalTotal)], ["Preço/hora", brl(res.precoHoraMedio)], ["Lucro", brl(res.lucroTotal)]] as const).map(([l, v]) => (
+              <div key={l} className="flex justify-between gap-2"><span className="text-muted-foreground">{l}</span><span className="tabular-nums font-medium">{v}</span></div>
+            ))}
+            <div className="flex justify-between gap-2 pt-1 border-t"><span className="font-semibold">Rentabilidade</span><span className="font-semibold tabular-nums">{pct2(res.rentabilidadePerc)}</span></div>
+            {res.abaixoPiso && <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" /> Requer aprovação (piso {pct2(res.pisoPerc)})</Badge>}
+            {res.abaixoPiso && <ApprovalBadge approval={approval} canRequest={!!atual.id} disabledReason={!atual.id ? "Salve a cotação primeiro" : undefined} />}
+            {res.temErros && <p className="text-xs text-destructive">Há itens com erro: confira horas, tecnologias e alíquotas do município.</p>}
+            {res.precoFinalTotal > 0 && <PrecoClienteDetalhado parcelas={parcelasDeLinhas(res.itens)} />}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog open={tplOpen} onOpenChange={setTplOpen}>
+        <DialogContent><DialogHeader><DialogTitle>Partir de template</DialogTitle><DialogDescription>Templates publicados de {m === "pacote" ? "Pacote de Horas" : "Consultoria pontual"}. Substituem os itens atuais; o preço é recalculado pelo cadastro vivo.</DialogDescription></DialogHeader>
+          {!publicados.length && <p className="text-sm text-muted-foreground">Nenhum template publicado ainda.</p>}
+          <div className="space-y-2">{publicados.map((t) => (
+            <button key={t.id} className="w-full rounded-md border p-2 text-left hover:bg-muted" onClick={() => aplicarTemplate(t)}>
+              <p className="text-sm font-medium">{t.nome}</p><p className="text-xs text-muted-foreground">{t.horas_padrao ?? 0} h</p></button>
+          ))}</div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!importadas} onOpenChange={(o) => !o && setImportadas(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Pré-visualização da planilha</DialogTitle><DialogDescription>Corrija as linhas com erro antes de confirmar. Linhas com erro não são importadas.</DialogDescription></DialogHeader>
+          <Table><TableHeader><TableRow><TableHead>#</TableHead><TableHead>Fase</TableHead><TableHead>Atividade</TableHead><TableHead>Tecnologia</TableHead><TableHead>Horas</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
+            <TableBody>{(importadas ?? []).map((l, k) => {
+              const set = (p: Partial<LinhaImportada>) => setImportadas((arr) => arr!.map((x, i) => (i === k ? validarLinha({ ...x, ...p }, cad.tecnologias) : x)));
+              return (
+                <TableRow key={k}>
+                  <TableCell className="text-xs">{l.linha}</TableCell>
+                  <TableCell><Input className="h-8" value={l.fase} onChange={(e) => set({ fase: e.target.value })} /></TableCell>
+                  <TableCell><Input className="h-8" value={l.atividade} onChange={(e) => set({ atividade: e.target.value })} /></TableCell>
+                  <TableCell><Select value={l.tecnologiaId ?? ""} onValueChange={(v) => set({ tecnologia: cad.tecnologias.find((t) => t.id === v)?.nome ?? "" })}>
+                    <SelectTrigger className="h-8"><SelectValue placeholder={l.tecnologia || "Escolher"} /></SelectTrigger>
+                    <SelectContent>{tecAtivas.map((t) => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}</SelectContent></Select></TableCell>
+                  <TableCell><Input className="h-8 w-20" type="number" value={Number.isFinite(l.horas) ? l.horas : ""} onChange={(e) => set({ horas: Number(e.target.value) })} /></TableCell>
+                  <TableCell className="text-xs">{l.erros.length ? <span className="text-destructive">{l.erros.join(" · ")}</span> : "OK"}</TableCell>
+                </TableRow>
+              );
+            })}</TableBody></Table>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImportadas(null)}>Cancelar</Button>
+            <Button onClick={() => { const n = paraAtividades(importadas ?? [], novoId); setAtividades([...atividades, ...n]); setImportadas(null); toast.success(`${n.length} atividade(s) importada(s)`); }}>
+              <Wand2 className="h-4 w-4 mr-1" /> Importar {(importadas ?? []).filter((l) => !l.erros.length).length} linha(s)</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function ResumoItem({ r }: { r?: ItemResultadoPh }) {
+  if (!r) return null;
+  if (r.erros.length) return <p className="text-xs text-destructive">{r.erros.join(" ")}</p>;
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span>Custo-hora {brl(r.entrada.custoHora)}</span><span>Custo {brl(r.custoItem)}</span>
+      <span className="text-foreground">Preço {brl(r.precoFinal)}</span><span>Preço/hora {brl(r.precoHora)}</span><span>Rentab. {pct2(r.rentabilidadePerc)}</span>
+    </div>
+  );
+}

@@ -965,6 +965,169 @@ export type Database = {
         }
         Relationships: []
       }
+      ph_niveis: {
+        Row: {
+          a_confirmar: boolean
+          custo_hora: number
+          id: string
+          nome: string
+          ordem: number
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          a_confirmar?: boolean
+          custo_hora?: number
+          id?: string
+          nome: string
+          ordem?: number
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          a_confirmar?: boolean
+          custo_hora?: number
+          id?: string
+          nome?: string
+          ordem?: number
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ph_params: {
+        Row: {
+          descricao: string | null
+          key: string
+          label: string
+          ordem: number
+          status: string
+          tipo: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          descricao?: string | null
+          key: string
+          label: string
+          ordem?: number
+          status?: string
+          tipo?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          descricao?: string | null
+          key?: string
+          label?: string
+          ordem?: number
+          status?: string
+          tipo?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      ph_tecnologias: {
+        Row: {
+          a_confirmar: boolean
+          ativo: boolean
+          familia: string
+          id: string
+          nivel_id: string
+          nome: string
+          ordem: number
+          updated_at: string
+        }
+        Insert: {
+          a_confirmar?: boolean
+          ativo?: boolean
+          familia: string
+          id?: string
+          nivel_id: string
+          nome: string
+          ordem?: number
+          updated_at?: string
+        }
+        Update: {
+          a_confirmar?: boolean
+          ativo?: boolean
+          familia?: string
+          id?: string
+          nivel_id?: string
+          nome?: string
+          ordem?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ph_tecnologias_nivel_id_fkey"
+            columns: ["nivel_id"]
+            isOneToOne: false
+            referencedRelation: "ph_niveis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ph_templates: {
+        Row: {
+          ativo: boolean
+          conteudo: Json
+          created_at: string
+          created_by: string | null
+          estrutura: Json
+          horas_padrao: number | null
+          id: string
+          modalidade: string
+          nivel_id: string | null
+          nome: string
+          origem_cotacao_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          conteudo?: Json
+          created_at?: string
+          created_by?: string | null
+          estrutura?: Json
+          horas_padrao?: number | null
+          id?: string
+          modalidade?: string
+          nivel_id?: string | null
+          nome: string
+          origem_cotacao_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          conteudo?: Json
+          created_at?: string
+          created_by?: string | null
+          estrutura?: Json
+          horas_padrao?: number | null
+          id?: string
+          modalidade?: string
+          nivel_id?: string | null
+          nome?: string
+          origem_cotacao_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ph_templates_nivel_id_fkey"
+            columns: ["nivel_id"]
+            isOneToOne: false
+            referencedRelation: "ph_niveis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pricing_presets: {
         Row: {
           account_manager: string | null

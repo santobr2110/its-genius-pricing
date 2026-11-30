@@ -86,7 +86,13 @@ export type PermissionKey =
   | "page.sre.proposal"
   | "page.sre.params"
   | "page.sre.admin"
-  | "page.sre.approve";
+  | "page.sre.approve"
+  | "page.ph.view"
+  | "page.ph.quote"
+  | "page.ph.proposal"
+  | "page.ph.params"
+  | "page.ph.admin"
+  | "page.ph.approve";
 
 export interface PermissionDef {
   key: PermissionKey;
@@ -99,6 +105,7 @@ export interface PermissionDef {
     | "ITO › Smart ITO › Equipes"
     | "ITO › Smart ITO › Financeiro"
     | "ITO › Profissionais Alocados"
+    | "ITO › Pacote de Horas"
     | "Administração"
     | "Observabilidade › Treinamento"
     | "Observabilidade › Subscrições Zabbix"
@@ -183,6 +190,12 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "page.sre.params", label: "Ver/editar parâmetros financeiros e convenção de IR/CSLL do SRE", group: "Observabilidade › Pacotes Consultivos Zabbix SRE" },
   { key: "page.sre.admin", label: "Administrar pacotes, conteúdo, campanhas e parâmetros do SRE", group: "Observabilidade › Pacotes Consultivos Zabbix SRE" },
   { key: "page.sre.approve", label: "Aprovar descontos de Pacotes Consultivos SRE fora da faixa", group: "Observabilidade › Pacotes Consultivos Zabbix SRE" },
+  { key: "page.ph.view", label: "Acessar Pacote de Horas", group: "ITO › Pacote de Horas" },
+  { key: "page.ph.quote", label: "Montar e salvar cotações de Pacote de Horas", group: "ITO › Pacote de Horas" },
+  { key: "page.ph.proposal", label: "Emitir proposta de Pacote de Horas", group: "ITO › Pacote de Horas" },
+  { key: "page.ph.params", label: "Ver parâmetros financeiros do Pacote de Horas", group: "ITO › Pacote de Horas" },
+  { key: "page.ph.admin", label: "Administrar níveis, tecnologias, conteúdo, templates e parâmetros do Pacote de Horas", group: "ITO › Pacote de Horas" },
+  { key: "page.ph.approve", label: "Aprovar Pacote de Horas abaixo do piso", group: "ITO › Pacote de Horas" },
 ];
 
 export const PERMISSION_GROUPS = Array.from(new Set(PERMISSIONS.map((p) => p.group)));

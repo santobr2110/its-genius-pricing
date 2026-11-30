@@ -1,0 +1,7 @@
+- Module lives in src/pages/pacote-horas/ + src/lib/pacoteHoras/, `ph_*` tables gated by page.ph.*, quotes in pricing_presets ito/pacote-horas, fiscal code PH (LC 116 1.06, inherited) — mirrors SRE without touching other offerings.
+- Line cost = hours × cost-per-hour of the level: the chosen level for packages, the technology's level for consultancy activities — level costs live only in ph_niveis.
+- Project management (GP) hours enter cost only (allocated by hours) and never appear in the proposal model — the client buys packages/projects, not management.
+- Templates store structure and hours, never price or client; prices always recalculate from the live registry. Every saved quote upserts one "candidata"; only "publicado" shows in the Configurador.
+- The consultancy spreadsheet is generated from the live registry (`planilha.ts`) and imports are validated against it — the technology list never diverges.
+- Proposal: one pure `montarModeloPropostaPh` for preview/PDF/Word, frozen in payload.emissoes; `gerarPropostaPhDocx` dispatches by layoutVersao (1 = programmatic; future .docx template = new version).
+- Below `rentabilidade_piso_perc` the proposal needs an approved request (`podeEmitirPh`).

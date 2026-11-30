@@ -40,6 +40,12 @@ import TreinamentoCotacoes from "./pages/treinamento/Cotacoes";
 import TreinamentoResumo from "./pages/treinamento/Resumo";
 import { TrnResultado, TrnImpostos, TrnComissoes } from "./pages/treinamento/financeiro/Financeiro";
 import ZabbixLayout from "./pages/zabbix/Layout";
+import PhLayout from "./pages/pacote-horas/Layout";
+import PhConfigurador from "./pages/pacote-horas/Configurador";
+import PhCotacoes from "./pages/pacote-horas/Cotacoes";
+import PhProposta from "./pages/pacote-horas/Proposta";
+import PhConfiguracoes from "./pages/pacote-horas/Configuracoes";
+import { PhResultado, PhImpostos, PhComissoes } from "./pages/pacote-horas/Financeiro";
 import SreLayout, { SreEmConstrucao } from "./pages/sre/Layout";
 import SreConfiguracoes from "./pages/sre/Configuracoes";
 import SreConfigurador from "./pages/sre/Configurador";
@@ -163,7 +169,15 @@ const App = () => (
                 <Route path="financeiro/comissoes" element={<SreComissoes />} />
                 <Route path="configuracoes/*" element={<ProtectedRoute permission="page.sre.admin"><SreConfiguracoes /></ProtectedRoute>} />
               </Route>
-              <Route path="/pacote-horas" element={<ProtectedRoute group="ito" offering="pacote-horas"><EmBreve /></ProtectedRoute>} />
+              <Route path="/pacote-horas" element={<ProtectedRoute permission="page.ph.view"><PhLayout /></ProtectedRoute>}>
+                <Route index element={<PhConfigurador />} />
+                <Route path="proposta" element={<PhProposta />} />
+                <Route path="cotacoes" element={<PhCotacoes />} />
+                <Route path="financeiro" element={<PhResultado />} />
+                <Route path="financeiro/impostos" element={<PhImpostos />} />
+                <Route path="financeiro/comissoes" element={<PhComissoes />} />
+                <Route path="configuracoes/*" element={<ProtectedRoute permission="page.ph.admin"><PhConfiguracoes /></ProtectedRoute>} />
+              </Route>
               {/* bodyshop oferta removida */}
               <Route path="/profissionais-alocados" element={<ProtectedRoute group="ito" offering="profissionais-alocados" permission="page.prof.view"><BodyshopLayout /></ProtectedRoute>}>
                 <Route index element={<BsConfigurador />} />

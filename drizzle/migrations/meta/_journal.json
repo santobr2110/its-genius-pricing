@@ -183,6 +183,13 @@
       "when": 1795548935687,
       "tag": "0026_zabbix_custo_direto",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796041437081,
+      "tag": "0027_pacote_horas_cadastro",
+      "breakpoints": true
     }
   ]
 }

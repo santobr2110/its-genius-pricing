@@ -12,7 +12,7 @@ import { Briefcase, ChevronDown, Calculator, Server, Cloud, Activity, Check, Hom
 import { useAuth } from "@/contexts/AuthContext";
 import {
   GROUP_ACCESS_KEYS,
-  PACOTE_HORAS_ACCESS_KEY,
+
   SMART_ITO_ACCESS_KEY,
   PROFISSIONAIS_ALOCADOS_ACCESS_KEY,
   TREINAMENTO_PROVISORIO_GATE,
@@ -60,7 +60,7 @@ const GROUPS_MENU: GroupItem[] = [
     offerings: [
       { id: "ito", label: "Smart ITO", description: "Calculadora completa", to: "/ito", icon: Calculator, permissionKey: SMART_ITO_ACCESS_KEY },
       { id: "profissionais-alocados", label: "BodyShop - Alocação de Profissionais", description: "Precificação com IA", to: "/profissionais-alocados", icon: BriefcaseBusiness, permissionKey: PROFISSIONAIS_ALOCADOS_ACCESS_KEY },
-      { id: "pacote-horas", label: "Pacote de Horas", description: "Em breve", to: "/pacote-horas", icon: Clock, permissionKey: PACOTE_HORAS_ACCESS_KEY },
+      { id: "pacote-horas", label: "Pacote de Horas", description: "Pacotes e consultoria pontual", to: "/pacote-horas", icon: Clock, permissionKey: "page.ph.view" as PermissionKey },
     ],
   },
   { id: "datacenter", label: "Datacenter", icon: Server, offerings: [] },

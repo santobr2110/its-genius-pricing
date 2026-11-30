@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   GROUP_ACCESS_KEYS,
   SMART_ITO_ACCESS_KEY,
-  PACOTE_HORAS_ACCESS_KEY,
+
   PROFISSIONAIS_ALOCADOS_ACCESS_KEY,
   TREINAMENTO_PROVISORIO_GATE,
 } from "@/lib/offerings";
@@ -67,11 +67,11 @@ const GROUPS: GroupCard[] = [
       {
         id: "pacote-horas",
         title: "Pacote de Horas",
-        description: "Modelo de pacote de horas — em desenvolvimento.",
+        description: "Pacotes de horas por nível e consultoria pontual por fases.",
         to: "/pacote-horas",
         icon: Clock,
-        available: false,
-        permissionKey: PACOTE_HORAS_ACCESS_KEY as PermissionKey,
+        available: true,
+        permissionKey: "page.ph.view" as PermissionKey,
       },
     ],
   },

@@ -20,9 +20,10 @@
 - Corporate IRPJ/CSLL and the Selbetti commission scale are resolved from app_defaults through useParametrosFinanceiros only for live pricing; financial pages are read-only for these policies. Freeze effective values in quote state/snapshots and preserve legacy resolver/defaults only for historical reads — avoids ROI/tax ambiguity and silent repricing. Contract-specific financial charges, discounts, retention and profitability targets remain offering/quote inputs.
 - Pacotes Consultivos Zabbix SRE (slug consultivo-sre) lives in src/pages/sre/ + src/lib/sre/, gated by page.sre.* and fiscal code SRE (LC 116 1.06, inherited rates); mirrors the Zabbix screen pattern and Treinamento cost→markup pricing, with one quote-level profitability set by the seller (default in sre_params.rentabilidade_padrao_perc; per-package column deprecated), like Smart ITO — keeps every existing offering untouched.
 - SRE proposal: one pure model (`montarModeloPropostaSre` in src/lib/sre/proposta.ts) feeds preview, PDF and Word; emissions freeze it in `payload.emissoes`; management hours never enter the model. `gerarPropostaSreDocx` dispatches by `layoutVersao` (1 = programmatic; 2 = SRE .docx template from the Zabbix base) — old emissions reproducible; visuals only in the .docx.
-- User role assignments use a local draft in UserRolePicker and one explicit, guarded save; update the user row without reloading the full Admin page — prevents overlapping replacement requests and lost selections.
-- Summary PDF exports use `aguardarResumoExportavel` to await the printable element, fonts and images — no fixed export delay.
+- UserRolePicker edits a local draft with one guarded save, updating only the user row — no overlapping requests or lost selections.
+- Summary PDF exports await element/fonts/images via `aguardarResumoExportavel` — no fixed delay.
 - Customer statements use pricing/demonstrativoCliente: V2 shows three totals and rates; V1 retains historical rendering. Freeze the presentation version without changing engine precision or saved documents.
 - BodyShop fiscal PPTX templates opt in with DemonstrativoClienteV1/V2; template selection follows the frozen statement version — legacy emissions and regression fixtures remain unchanged.
 - Quote-owned keys live only in PRICING_OWNED_RAW_KEYS; profiles/defaults strip them, only quote loading keeps them — no scope leaks between clients.
 - ITO rotinas/GMUDs: central catalog; quotes freeze a copy — no repricing.
+- Pacote de Horas: src/lib/pacoteHoras/AGENTS.md.

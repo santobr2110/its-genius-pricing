@@ -67,7 +67,7 @@ export const GROUPS: GroupDef[] = [
       {
         slug: "pacote-horas",
         name: "Pacote de Horas",
-        status: "coming_soon",
+        status: "active",
         routePrefix: "/pacote-horas",
         routes: ["/pacote-horas"],
       },
