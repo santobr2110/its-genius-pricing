@@ -11,14 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Checkbox } from "@/components/ui/checkbox";
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
 import ApprovalBadge from "@/components/approval/ApprovalBadge";
 import { parcelasDeLinhas } from "@/lib/pricing/reformaTributaria";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePricingApproval } from "@/hooks/usePricingApproval";
 import { usePhCotacoes } from "@/hooks/usePhCotacoes";
-import { tecnologiasDoNivel, type Modalidade, type PhTemplate } from "@/lib/pacoteHoras/calc";
+import { tecnologiasIncluidas, type Modalidade, type PhTemplate } from "@/lib/pacoteHoras/calc";
 import { congelar, CONFIG_PH_PADRAO, type AtividadePh, type ItemResultadoPh, type LinhaPacotePh } from "@/lib/pacoteHoras/carrinho";
 import { baixarPlanilhaPadrao, lerPlanilha, paraAtividades, validarLinha, type LinhaImportada } from "@/lib/pacoteHoras/planilha";
 import { COTACAO_PH_VAZIA } from "./usePhState";
@@ -132,22 +131,19 @@ export default function PhConfigurador() {
               <CardContent className="space-y-3">
                 {!linhas.length && <p className="text-sm text-muted-foreground">Adicione um pacote para começar.</p>}
                 {linhas.map((l) => {
-                  const r = itemDe(l.id); const perm = tecnologiasDoNivel(l.nivelId, cad.niveis, cad.tecnologias);
+                  const r = itemDe(l.id); const perm = tecnologiasIncluidas(l.nivelId, cad.tecnologias);
                   return (
                     <div key={l.id} className="rounded-lg border p-3 space-y-2">
                       <div className="grid grid-cols-2 md:grid-cols-[150px_100px_1fr_100px_auto] gap-2 items-end">
                         <div className="space-y-1"><Label className="text-xs">Nível</Label>
-                          <Select value={l.nivelId} onValueChange={(v) => updL(l.id, { nivelId: v, tecnologiaIds: l.tecnologiaIds.filter((id) => tecnologiasDoNivel(v, cad.niveis, cad.tecnologias).some((t) => t.id === id)) })}>
+                          <Select value={l.nivelId} onValueChange={(v) => updL(l.id, { nivelId: v })}>
                             <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{cad.niveis.map((n) => <SelectItem key={n.id} value={n.id}>{n.nome}</SelectItem>)}</SelectContent></Select></div>
                         <div className="space-y-1"><Label className="text-xs">Horas</Label><Input type="number" min={1} step={1} value={l.horas} onChange={(e) => updL(l.id, { horas: Math.trunc(Number(e.target.value)) || 0 })} /></div>
-                        <div className="space-y-1"><Label className="text-xs">Tecnologias cobertas</Label>
-                          <Popover><PopoverTrigger asChild><Button variant="outline" className="w-full justify-start truncate font-normal">{l.tecnologiaIds.length ? `${l.tecnologiaIds.length} selecionada(s)` : "Selecionar…"}</Button></PopoverTrigger>
+                        <div className="space-y-1"><Label className="text-xs">Tecnologias incluídas no nível</Label>
+                          <Popover><PopoverTrigger asChild><Button variant="outline" className="w-full justify-start truncate font-normal">{perm.length ? `${perm.length} tecnologia(s) — ver lista` : "Nenhuma vinculada ao nível"}</Button></PopoverTrigger>
                             <PopoverContent className="w-80 max-h-80 overflow-y-auto space-y-1">
-                              {perm.map((t) => (
-                                <label key={t.id} className="flex items-center gap-2 text-sm py-0.5"><Checkbox checked={l.tecnologiaIds.includes(t.id)}
-                                  onCheckedChange={(c) => updL(l.id, { tecnologiaIds: c ? [...l.tecnologiaIds, t.id] : l.tecnologiaIds.filter((x) => x !== t.id) })} />
-                                  <span className="flex-1">{t.nome}</span><span className="text-[10px] text-muted-foreground">{t.familia}</span></label>
-                              ))}
+                              <p className="text-xs text-muted-foreground pb-1">Definidas no cadastro do nível {cad.niveis.find((n) => n.id === l.nivelId)?.nome}.</p>
+                              {perm.map((t) => (<div key={t.id} className="flex items-center gap-2 text-sm py-0.5"><span className="flex-1">{t.nome}</span><span className="text-[10px] text-muted-foreground">{t.familia}</span></div>))}
                             </PopoverContent></Popover></div>
                         <div className="space-y-1"><Label className="text-xs">Desconto %</Label><Input type="number" step="0.5" value={l.descontoPerc} onChange={(e) => updL(l.id, { descontoPerc: Number(e.target.value) || 0 })} /></div>
                         <Button variant="ghost" size="icon" aria-label="Remover pacote" onClick={() => setLinhas(linhas.filter((x) => x.id !== l.id))}><Trash2 className="h-4 w-4" /></Button>

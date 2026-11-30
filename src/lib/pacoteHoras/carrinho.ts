@@ -6,6 +6,7 @@ import { computeCascata } from "@/lib/pricing/cascata";
 import { decomporVenda, type ChegadaFixos } from "@/lib/pricing/chegada";
 import { comissaoFromRent, type ComissaoTier } from "@/lib/comissaoRentabilidade";
 import type { Modalidade, PhNivel, PhParams, PhTecnologia } from "./calc";
+import { tecnologiasIncluidas } from "./calc";
 
 export type TaxPercs = { pisPerc: number; cofinsPerc: number; issPerc: number };
 
@@ -46,7 +47,7 @@ export function montarEntradas(
     return linhas.map((l) => {
       const n = nv.get(l.nivelId);
       return { ...base, itemId: l.id, fase: null, rotulo: n ? `Pacote ${n.nome}` : "Nível não encontrado", nivelNome: n?.nome ?? "—",
-        tecnologias: l.tecnologiaIds.map((id) => tc.get(id)?.nome).filter(Boolean) as string[],
+        tecnologias: tecnologiasIncluidas(l.nivelId, tecs).map((t) => t.nome),
         horas: l.horas, custoHora: n ? Number(n.custo_hora) : 0, descontoPerc: l.descontoPerc, ausente: !n };
     });
   }

@@ -43,6 +43,10 @@ export function tecnologiasDoNivel(nivelId: string, niveis: PhNivel[], tecs: PhT
   return tecs.filter((t) => t.ativo && (ordem.get(t.nivel_id) ?? Infinity) <= max);
 }
 
+/** Tecnologias incluídas num pacote: exatamente as vinculadas ao nível no cadastro (o vendedor não escolhe). */
+export const tecnologiasIncluidas = (nivelId: string, tecs: PhTecnologia[]): PhTecnologia[] =>
+  tecs.filter((t) => t.ativo && t.nivel_id === nivelId).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+
 export interface PendenciaPh { origem: "nivel" | "tecnologia" | "parametro"; titulo: string; detalhe: string }
 const PEND: StatusParam[] = ["simulado", "a_confirmar"];
 export function listarPendenciasPh(niveis: PhNivel[], tecs: PhTecnologia[], params: PhParam[]): PendenciaPh[] {

@@ -90,3 +90,15 @@ describe("Pacote de Horas — planilha e proposta", () => {
     expect(JSON.stringify(m)).not.toMatch(/custo|gp/i);
   });
 });
+
+describe("tecnologias incluídas no pacote", () => {
+  it("vêm só do nível escolhido, ignorando seleção manual", async () => {
+    const { montarEntradas } = await import("@/lib/pacoteHoras/carrinho");
+    const niveis = [{ id: "L", ordem: 1, nome: "Light", custo_hora: 100 }, { id: "S", ordem: 2, nome: "Standard", custo_hora: 120 }] as any;
+    const tecs = [{ id: "a", nome: "Windows", familia: "SO", nivel_id: "L", ativo: true, ordem: 1 },
+      { id: "b", nome: "VMware", familia: "Virt", nivel_id: "S", ativo: true, ordem: 1 },
+      { id: "c", nome: "Inativa", familia: "X", nivel_id: "S", ativo: false, ordem: 2 }] as any;
+    const e = montarEntradas("pacote", [{ id: "1", nivelId: "S", horas: 10, tecnologiaIds: ["a"], descontoPerc: 0 }], [], niveis, tecs, { custoHoraGp: 0 } as any, 0, 20, () => null);
+    expect(e[0].tecnologias).toEqual(["VMware"]);
+  });
+});
