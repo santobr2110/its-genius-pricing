@@ -6,26 +6,12 @@ import { useParametrosFinanceiros } from "@/hooks/useParametrosFinanceiros";
 import { DEFAULT_COMISSAO_TIERS } from "@/lib/comissaoRentabilidade";
 import { paramsFromRows } from "@/lib/zabbix/calc";
 import {
-  computeCarrinhoZbx, diferencasParametros, entradasDoSnapshot, globaisDoSnapshot, montarEntradas,
-  type ConfigZbx, type GlobaisZbx, type LinhaZbx, type SnapshotZbx,
+  computeCarrinhoZbx, diferencasParametros, entradasDoSnapshot, globaisDoSnapshot, montarEntradas, mesmasEntradas,
+  type GlobaisZbx,
 } from "@/lib/zabbix/carrinho";
 import { useZbxState } from "./useZbxState";
 
-/** A cotação aberta ainda é exatamente a que foi congelada (mesmos itens e condições)? */
-export function mesmasEntradas(s: SnapshotZbx, linhas: LinhaZbx[], c: ConfigZbx): boolean {
-  if (s.municipio !== c.municipio || s.cenario.temRO !== c.temRO || s.cenario.pagamento30d !== c.pagamento30d) return false;
-  if (!!s.cenario.publicTender !== !!c.publicTender) return false;
-  if ((s.descontoTotalPerc ?? 0) !== (c.descontoTotalPerc || 0)) return false;
-  if (c.encFinancPerc != null && c.encFinancPerc !== s.encFinancPerc) return false;
-  if (s.itens.length !== linhas.length) return false;
-  return s.itens.every((i, k) => {
-    const l = linhas[k];
-    // Older saves kept an implicit default only in the snapshot. Use that frozen
-    // value, not today's catalog default; explicit edits (including zero) still invalidate it.
-    const margem = l?.margemPerc ?? (i.custoDireto != null ? i.margemPerc : null);
-    return l && l.id === i.linhaId && l.subscriptionId === i.subscriptionId && l.quantidade === i.quantidade && (l.descontoPerc || 0) === (i.descontoPerc || 0) && (margem ?? null) === (i.margemPerc ?? null);
-  });
-}
+export { mesmasEntradas } from "@/lib/zabbix/carrinho";
 
 /** Resultado da cotação aberta: caminho congelado quando há snapshot intacto; caso contrário, catálogo vivo. */
 export function useZabbixResultado() {

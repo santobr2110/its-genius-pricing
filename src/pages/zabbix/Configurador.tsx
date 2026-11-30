@@ -22,7 +22,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePricingApproval } from "@/hooks/usePricingApproval";
 import { useZabbixCotacoes } from "@/hooks/useZabbixCotacoes";
 import ApprovalBadge from "@/components/approval/ApprovalBadge";
-import { congelar, linhasDoSnapshot, CONFIG_ZBX_PADRAO, type CarrinhoZbx, type LinhaResultadoZbx, type LinhaZbx } from "@/lib/zabbix/carrinho";
+import { snapshotParaSalvar, computeCarrinhoZbx, entradasDoSnapshot, globaisDoSnapshot, linhasDoSnapshot, CONFIG_ZBX_PADRAO, type CarrinhoZbx, type LinhaResultadoZbx, type LinhaZbx } from "@/lib/zabbix/carrinho";
+import { DEFAULT_COMISSAO_TIERS } from "@/lib/comissaoRentabilidade";
 import type { ZabbixSubscription } from "@/lib/zabbix/calc";
 import { COTACAO_ZBX_VAZIA, ZBX_BASE } from "./useZbxState";
 import { useZabbixResultado } from "./useZabbixResultado";
@@ -66,16 +67,17 @@ export default function ZbxConfigurador() {
     return true;
   };
 
-  /** Grava com snapshot novo, congelando os parâmetros vigentes. */
-  const gravar = async () => {
+  /** Salvar dados comerciais mantém valores; reavaliar é uma ação explícita. */
+  const gravar = async (reavaliar = false) => {
     const nome = atual.nome.trim() || atual.cliente.trim();
     setSalvando(true);
     try {
-      const snap = congelar(entradasVivas, globaisVivos, config.municipio, params.cambioUsd, user?.id ?? "", snapshot?.versao ?? 0, new Date(), R.tiersVivos);
+      const snap = snapshotParaSalvar(snapshot, linhas, config, entradasVivas, globaisVivos, params.cambioUsd, user?.id ?? "", R.tiersVivos, reavaliar);
+      const resultadoSalvo = computeCarrinhoZbx(entradasDoSnapshot(snap), globaisDoSnapshot(snap), snap.comissaoTiers ?? DEFAULT_COMISSAO_TIERS);
       const linhasCongeladas = linhasDoSnapshot(snap);
       const r = await cot.salvar(atual.id, nome, atual.cliente, {
         linhas: linhasCongeladas, config, snapshot: snap,
-        resumo: { custoTotal: vivo.custoTotal, precoFinalTotal: vivo.precoFinalTotal, rentabilidadePerc: vivo.rentabilidadePerc },
+        resumo: { custoTotal: resultadoSalvo.custoTotal, precoFinalTotal: resultadoSalvo.precoFinalTotal, rentabilidadePerc: resultadoSalvo.rentabilidadePerc },
       }, atual);
       setLinhas(linhasCongeladas);
       setSnapshot(snap);
@@ -87,7 +89,7 @@ export default function ZbxConfigurador() {
 
   const salvar = () => {
     if (!validar()) return;
-    if (snapshot && diffs.length) { setComparar(true); return; }
+    if (snapshot && !congeladoIntacto && diffs.length) { setComparar(true); return; }
     gravar();
   };
 
@@ -229,7 +231,7 @@ export default function ZbxConfigurador() {
 
       <Comparacao open={comparar} onOpenChange={setComparar} antes={congelado} depois={vivo} diffs={diffs}
         avisoAprovacao={!!approval.request && Math.abs((congelado?.rentabilidadePerc ?? 0) - vivo.rentabilidadePerc) > 1e-6}
-        salvando={salvando} onConfirm={() => { if (validar()) gravar(); }} />
+        salvando={salvando} onConfirm={() => { if (validar()) gravar(true); }} />
     </div>
   );
 }

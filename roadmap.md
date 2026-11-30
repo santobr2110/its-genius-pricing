@@ -1,3 +1,8 @@
+# Zabbix — Divergência ao salvar dados do cliente
+- [x] Comparar relatórios: pagamento 30 dias mudou de 20% para 40% ao substituir snapshot no salvamento.
+- [x] Preservar congelamento e resumo ao salvar dados comerciais; 74 testes passaram e cópia temporária da Vale salva/reaberta com snapshot idêntico, custo R$ 366.300 e ROI 27,94%, sem erros; cópia removida da lista.
+- [ ] Restaurar Vale ao primeiro relatório somente se autorizado pelo usuário.
+
 # Revisão — Comissões e apresentação compacta
 - [x] Conferir todas as ofertas a 20%: 7,32% aplicado; corrigir escala central vazia/inválida e mostrar comissão efetiva BodyShop, preservando históricos.
 - [ ] Identificar o zero observado pelo usuário: não reproduzido na cotação salva nem no Financeiro; depende da identificação da tela/cotação afetada.

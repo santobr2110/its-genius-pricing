@@ -223,6 +223,30 @@ export function globaisDoSnapshot(s: SnapshotZbx): GlobaisZbx {
 /** Linhas do carrinho equivalentes ao snapshot (para reabrir a cotação na tela). */
 export const linhasDoSnapshot = (s: SnapshotZbx): LinhaZbx[] => s.itens.map((i) => ({ id: i.linhaId, subscriptionId: i.subscriptionId, quantidade: i.quantidade, descontoPerc: i.descontoPerc, ...(i.margemPerc != null ? { margemPerc: i.margemPerc } : {}) }));
 
+/** Dados comerciais não invalidam as entradas financeiras congeladas. */
+export function mesmasEntradas(s: SnapshotZbx, linhas: LinhaZbx[], c: ConfigZbx): boolean {
+  if (s.municipio !== c.municipio || s.cenario.temRO !== c.temRO || s.cenario.pagamento30d !== c.pagamento30d) return false;
+  if (!!s.cenario.publicTender !== !!c.publicTender) return false;
+  if ((s.descontoTotalPerc ?? 0) !== (c.descontoTotalPerc || 0)) return false;
+  if (c.encFinancPerc != null && c.encFinancPerc !== s.encFinancPerc) return false;
+  if (s.itens.length !== linhas.length) return false;
+  return s.itens.every((i, k) => {
+    const l = linhas[k];
+    const margem = l?.margemPerc ?? (i.custoDireto != null ? i.margemPerc : null);
+    return l && l.id === i.linhaId && l.subscriptionId === i.subscriptionId && l.quantidade === i.quantidade && (l.descontoPerc || 0) === (i.descontoPerc || 0) && (margem ?? null) === (i.margemPerc ?? null);
+  });
+}
+
+/** Só a reavaliação explícita ou uma edição financeira troca o congelamento. */
+export function snapshotParaSalvar(
+  snapshot: SnapshotZbx | null, linhas: LinhaZbx[], config: ConfigZbx,
+  entradas: EntradaLinha[], globais: GlobaisZbx, cambio: number, usuario: string,
+  tiers: ComissaoTier[], reavaliar = false,
+): SnapshotZbx {
+  if (snapshot && mesmasEntradas(snapshot, linhas, config) && !reavaliar) return snapshot;
+  return congelar(entradas, globais, config.municipio, cambio, usuario, snapshot?.versao ?? 0, new Date(), tiers);
+}
+
 /** O que mudou entre o congelado e o vivo (para o diálogo de reavaliação). */
 export function diferencasParametros(snap: SnapshotZbx, vivo: EntradaLinha[], g: GlobaisZbx): string[] {
   const out: string[] = [];

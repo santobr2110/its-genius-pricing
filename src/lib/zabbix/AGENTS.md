@@ -1,2 +1,3 @@
 - SKUs with `custo_brl` are direct-cost: no vendor/RO/Public Tender discounts; price = cascade of cost with per-line margin (default `margem_custo_direto_perc`), frozen in snapshot — only the manual discount applies.
 - Save editable lines from the resolved snapshot; compare legacy implicit margins against the frozen margin, never live defaults — saving and reopening must remain intact without repricing.
+- Saving unchanged financial inputs preserves the original snapshot and derives the summary from it; only explicit re-evaluation refreshes catalog inputs — client metadata must never reprice a quote.
