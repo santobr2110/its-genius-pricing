@@ -81,7 +81,7 @@ export async function gerarPlanilhaPadrao(niveis: PhNivel[], tecs: PhTecnologia[
     const r = tc.getRow(5 + i); r.values = [t.familia, t.nome, nv.get(t.nivel_id) ?? ""]; r.height = 18;
     r.eachCell({ includeEmpty: true }, (c) => {
       c.border = bordas; c.fill = fill(i % 2 ? ZEBRA : BRANCO);
-      c.font = { name: FONTE, size: 10, color: { argb: "FF1F2937" } }; c.alignment = { vertical: "middle", horizontal: c.col === 3 ? "center" : "left" };
+      c.font = { name: FONTE, size: 10, color: { argb: "FF1F2937" } }; c.alignment = { vertical: "middle", horizontal: Number(c.col) === 3 ? "center" : "left" };
     });
   });
   tc.autoFilter = { from: "A4", to: "C4" };
