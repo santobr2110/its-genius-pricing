@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Briefcase, ChevronDown, Calculator, Server, Cloud, Activity, Check, Home, Clock, Users, Package, BriefcaseBusiness, GraduationCap, ShieldCheck, Timer } from "lucide-react";
+import { Briefcase, ChevronDown, Calculator, Server, Cloud, Activity, Check, Home, Clock, Users, Package, BriefcaseBusiness, GraduationCap, ShieldCheck, Timer, Headset } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   GROUP_ACCESS_KEYS,
@@ -61,6 +61,7 @@ const GROUPS_MENU: GroupItem[] = [
       { id: "ito", label: "Smart ITO", description: "Calculadora completa", to: "/ito", icon: Calculator, permissionKey: SMART_ITO_ACCESS_KEY },
       { id: "profissionais-alocados", label: "BodyShop - Alocação de Profissionais", description: "Precificação com IA", to: "/profissionais-alocados", icon: BriefcaseBusiness, permissionKey: PROFISSIONAIS_ALOCADOS_ACCESS_KEY },
       { id: "pacote-horas", label: "Pacote de Horas", description: "Pacotes e consultoria pontual", to: "/pacote-horas", icon: Clock, permissionKey: "page.ph.view" as PermissionKey },
+      { id: "smart-service-desk", label: "Smart Service Desk", description: "Atendimento ao usuário final", to: "/smart-service-desk", icon: Headset, permissionKey: "page.sd.view" as PermissionKey },
     ],
   },
   { id: "datacenter", label: "Datacenter", icon: Server, offerings: [] },
@@ -94,13 +95,14 @@ export default function BUMenu() {
     pathname === "/datacenter" ? "datacenter"
     : pathname === "/cloud" ? "cloud"
     : (pathname === "/observabilidade" || pathname.startsWith("/observabilidade/")) ? "observabilidade"
-    : (pathname === "/pacote-horas" || pathname.startsWith("/profissionais-alocados") || ITO_PATHS.has(pathname)) ? "ito"
+    : (pathname === "/pacote-horas" || pathname === "/smart-service-desk" || pathname.startsWith("/smart-service-desk/") || pathname.startsWith("/profissionais-alocados") || ITO_PATHS.has(pathname)) ? "ito"
     : null;
   const currentOfferingId: string | null =
     pathname.startsWith("/observabilidade/treinamento") ? "treinamento"
     : pathname.startsWith("/observabilidade/subscricoes-zabbix") ? "subscricoes-zabbix"
     : pathname.startsWith("/observabilidade/consultivo-sre") ? "consultivo-sre"
     : pathname === "/pacote-horas" ? "pacote-horas"
+    : (pathname === "/smart-service-desk" || pathname.startsWith("/smart-service-desk/")) ? "smart-service-desk"
     : pathname.startsWith("/profissionais-alocados") ? "profissionais-alocados"
     : ITO_PATHS.has(pathname) ? "ito"
     : null;

@@ -71,6 +71,13 @@ export const GROUPS: GroupDef[] = [
         routePrefix: "/pacote-horas",
         routes: ["/pacote-horas"],
       },
+      {
+        slug: "smart-service-desk",
+        name: "Smart Service Desk",
+        status: "active",
+        routePrefix: "/smart-service-desk",
+        routes: ["/smart-service-desk"],
+      },
     ],
   },
   { slug: "datacenter",     name: "Datacenter",     status: "coming_soon", route: "/datacenter",     offerings: [] },
@@ -151,6 +158,9 @@ export const GROUP_ACCESS_KEYS: Record<GroupSlug, string> = {
 
 export const SMART_ITO_ACCESS_KEY = offeringAccessKey("ito", "smart-ito");
 export const PACOTE_HORAS_ACCESS_KEY = offeringAccessKey("ito", "pacote-horas");
+export const SMART_SERVICE_DESK_NS = dataNamespace("ito", "smart-service-desk");
+/** Simetria apenas: o gate do Smart Service Desk é page.sd.view. */
+export const SMART_SERVICE_DESK_ACCESS_KEY = offeringAccessKey("ito", "smart-service-desk");
 export const BODYSHOP_ACCESS_KEY = offeringAccessKey("ito", "bodyshop");
 export const TREINAMENTO_ACCESS_KEY = offeringAccessKey("observabilidade", "treinamento");
 /** Gate do Treinamento (Fase 5): permissão própria page.trn.view. */

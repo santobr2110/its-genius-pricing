@@ -46,6 +46,14 @@ import PhCotacoes from "./pages/pacote-horas/Cotacoes";
 import PhProposta from "./pages/pacote-horas/Proposta";
 import PhConfiguracoes from "./pages/pacote-horas/Configuracoes";
 import { PhResultado, PhImpostos, PhComissoes } from "./pages/pacote-horas/Financeiro";
+import SdLayout from "./pages/serviceDesk/Layout";
+import SdConfigurador from "./pages/serviceDesk/Configurador";
+import SdSites from "./pages/serviceDesk/Sites";
+import SdResumo from "./pages/serviceDesk/Resumo";
+import SdProposta from "./pages/serviceDesk/Proposta";
+import SdCotacoes from "./pages/serviceDesk/Cotacoes";
+import SdConfiguracoes from "./pages/serviceDesk/Configuracoes";
+import { SdResultado, SdImpostos, SdComissoes } from "./pages/serviceDesk/Financeiro";
 import SreLayout, { SreEmConstrucao } from "./pages/sre/Layout";
 import SreConfiguracoes from "./pages/sre/Configuracoes";
 import SreConfigurador from "./pages/sre/Configurador";
@@ -177,6 +185,17 @@ const App = () => (
                 <Route path="financeiro/impostos" element={<PhImpostos />} />
                 <Route path="financeiro/comissoes" element={<PhComissoes />} />
                 <Route path="configuracoes/*" element={<ProtectedRoute permission="page.ph.admin"><PhConfiguracoes /></ProtectedRoute>} />
+              </Route>
+              <Route path="/smart-service-desk" element={<ProtectedRoute permission="page.sd.view"><SdLayout /></ProtectedRoute>}>
+                <Route index element={<SdConfigurador />} />
+                <Route path="sites" element={<SdSites />} />
+                <Route path="resumo" element={<SdResumo />} />
+                <Route path="proposta" element={<SdProposta />} />
+                <Route path="cotacoes" element={<SdCotacoes />} />
+                <Route path="financeiro" element={<SdResultado />} />
+                <Route path="financeiro/impostos" element={<SdImpostos />} />
+                <Route path="financeiro/comissoes" element={<SdComissoes />} />
+                <Route path="configuracoes/*" element={<ProtectedRoute permission="page.sd.admin"><SdConfiguracoes /></ProtectedRoute>} />
               </Route>
               {/* bodyshop oferta removida */}
               <Route path="/profissionais-alocados" element={<ProtectedRoute group="ito" offering="profissionais-alocados" permission="page.prof.view"><BodyshopLayout /></ProtectedRoute>}>

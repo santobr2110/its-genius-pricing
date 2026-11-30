@@ -68,7 +68,7 @@ export function resolveTaxRates(
 }
 
 
-export type OfertaFiscal = "smart-ito" | "bodyshop" | "treinamento" | "zabbix" | "consultivo-sre" | "pacote-horas";
+export type OfertaFiscal = "smart-ito" | "bodyshop" | "treinamento" | "zabbix" | "consultivo-sre" | "pacote-horas" | "smart-service-desk";
 export const OFERTAS_FISCAIS: { value: OfertaFiscal; label: string }[] = [
   { value: "smart-ito", label: "Smart ITO" },
   { value: "bodyshop", label: "BodyShop" },
@@ -76,6 +76,7 @@ export const OFERTAS_FISCAIS: { value: OfertaFiscal; label: string }[] = [
   { value: "zabbix", label: "Subscrições Zabbix" },
   { value: "consultivo-sre", label: "Pacotes Consultivos SRE" },
   { value: "pacote-horas", label: "Pacote de Horas" },
+  { value: "smart-service-desk", label: "Smart Service Desk" },
 ];
 /** Código disponível para a oferta: só os marcados com ela (um código pode servir a várias). */
 export const codigoServeOferta = (c: TaxCode, oferta?: OfertaFiscal) =>

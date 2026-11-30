@@ -92,7 +92,14 @@ export type PermissionKey =
   | "page.ph.proposal"
   | "page.ph.params"
   | "page.ph.admin"
-  | "page.ph.approve";
+  | "page.ph.approve"
+  // ITO › Smart Service Desk
+  | "page.sd.view"
+  | "page.sd.quote"
+  | "page.sd.proposal"
+  | "page.sd.params"
+  | "page.sd.admin"
+  | "page.sd.approve";
 
 export interface PermissionDef {
   key: PermissionKey;
@@ -106,6 +113,7 @@ export interface PermissionDef {
     | "ITO › Smart ITO › Financeiro"
     | "ITO › Profissionais Alocados"
     | "ITO › Pacote de Horas"
+    | "ITO › Smart Service Desk"
     | "Administração"
     | "Observabilidade › Treinamento"
     | "Observabilidade › Subscrições Zabbix"
@@ -196,6 +204,12 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "page.ph.params", label: "Ver parâmetros financeiros do Pacote de Horas", group: "ITO › Pacote de Horas" },
   { key: "page.ph.admin", label: "Administrar níveis, tecnologias, conteúdo, templates e parâmetros do Pacote de Horas", group: "ITO › Pacote de Horas" },
   { key: "page.ph.approve", label: "Aprovar Pacote de Horas abaixo do piso", group: "ITO › Pacote de Horas" },
+  { key: "page.sd.view", label: "Acessar Smart Service Desk", group: "ITO › Smart Service Desk" },
+  { key: "page.sd.quote", label: "Montar e salvar cotações de Smart Service Desk", group: "ITO › Smart Service Desk" },
+  { key: "page.sd.proposal", label: "Emitir proposta de Smart Service Desk", group: "ITO › Smart Service Desk" },
+  { key: "page.sd.params", label: "Ver parâmetros financeiros do Smart Service Desk", group: "ITO › Smart Service Desk" },
+  { key: "page.sd.admin", label: "Administrar parâmetros, rotinas e catálogo do Smart Service Desk", group: "ITO › Smart Service Desk" },
+  { key: "page.sd.approve", label: "Aprovar Smart Service Desk abaixo do piso", group: "ITO › Smart Service Desk" },
 ];
 
 export const PERMISSION_GROUPS = Array.from(new Set(PERMISSIONS.map((p) => p.group)));

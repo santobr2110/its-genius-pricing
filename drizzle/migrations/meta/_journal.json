@@ -197,6 +197,13 @@
       "when": 1796058238382,
       "tag": "0028_ph_planilhas_storage_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796063582122,
+      "tag": "0029_sd_financeiro_app_defaults",
+      "breakpoints": true
     }
   ]
 }

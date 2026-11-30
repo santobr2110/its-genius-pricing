@@ -27,3 +27,4 @@
 - Quote-owned keys live only in PRICING_OWNED_RAW_KEYS; profiles/defaults strip them, only quote loading keeps them — no scope leaks between clients.
 - ITO rotinas/GMUDs: central catalog; quotes freeze a copy — no repricing.
 - Pacote de Horas: src/lib/pacoteHoras/AGENTS.md.
+- Smart Service Desk: src/pages/serviceDesk/AGENTS.md.

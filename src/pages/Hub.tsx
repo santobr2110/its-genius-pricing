@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calculator, Server, Cloud, Activity, ArrowRight, Sparkles, Package, Clock, Users, BriefcaseBusiness, GraduationCap, ShieldCheck, Timer } from "lucide-react";
+import { Calculator, Server, Cloud, Activity, ArrowRight, Sparkles, Package, Clock, Users, BriefcaseBusiness, GraduationCap, ShieldCheck, Timer, Headset } from "lucide-react";
 import UserMenu from "@/components/auth/UserMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useAuth } from "@/contexts/AuthContext";
@@ -72,6 +72,15 @@ const GROUPS: GroupCard[] = [
         icon: Clock,
         available: true,
         permissionKey: "page.ph.view" as PermissionKey,
+      },
+      {
+        id: "smart-service-desk",
+        title: "Smart Service Desk",
+        description: "Atendimento ao usuário final",
+        to: "/smart-service-desk",
+        icon: Headset,
+        available: true,
+        permissionKey: "page.sd.view" as PermissionKey,
       },
     ],
   },

@@ -40,8 +40,7 @@ import DefaultsAdminTab from "@/components/admin/DefaultsAdminTab";
 import {
   Loader2, Plus, KeyRound, Trash2, ArrowLeft, ShieldCheck, Timer, GraduationCap, Pencil, Save,
   ChevronRight, Layers, Package, Settings2, Server, Cloud, Activity, Calculator,
-  RotateCcw, Trash,
-} from "lucide-react";
+  RotateCcw, Trash, Headset } from "lucide-react";
 import type { PermissionKey } from "@/lib/permissions";
 
 type PermEntry = {
@@ -127,6 +126,12 @@ const PERMISSION_TREE: GroupNode[] = [
         id: "pacote-horas", name: "Pacote de Horas", accessKey: "page.ph.view", icon: Timer,
         categories: [
           { id: "ph", name: "Permissões", keys: ["page.ph.quote", "page.ph.proposal", "page.ph.params", "page.ph.admin", "page.ph.approve"] },
+        ],
+      },
+      {
+        id: "smart-service-desk", name: "Smart Service Desk", accessKey: "page.sd.view", icon: Headset,
+        categories: [
+          { id: "sd", name: "Permissões", keys: ["page.sd.quote", "page.sd.proposal", "page.sd.params", "page.sd.admin", "page.sd.approve"] },
         ],
       },
     ],
@@ -1273,6 +1278,7 @@ const GROUP_LABELS: Record<string, string> = {
 const OFFERING_LABELS: Record<string, string> = {
   "smart-ito": "Smart ITO",
   "pacote-horas": "Pacote de Horas",
+  "smart-service-desk": "Smart Service Desk",
   bodyshop: "Bodyshop",
   "subscricoes-zabbix": "Subscrições Zabbix",
   "consultivo-sre": "Pacotes Consultivos Zabbix SRE",

@@ -1,0 +1,4 @@
+- Smart Service Desk mirrors Pacote de Horas (nested routes under /smart-service-desk, gate only `page.sd.view`, no offering.* key) — new ITO offerings use the PH pattern, not Smart ITO's root routes.
+- Persistent state keys always start with `SMART_SERVICE_DESK_NS` — usePersistentState otherwise prefixes `ito.smart-ito.`.
+- Taxes/IR/commission tiers come only from useTaxCodes + useParametrosFinanceiros; offering-level fiscal SKU and commission rule live in app_defaults key `ito.smart-service-desk.financeiro` (writable by page.sd.admin) — no new tables in SD1.
+- `useSdResultado` is a zero stub until SD2's engine; layouts must not change when it is replaced.
