@@ -1,4 +1,5 @@
 import { usePersistentState } from "@/hooks/usePersistentState";
+import type { ArquivoOrigemPh } from "@/hooks/usePhCotacoes";
 import { CONFIG_PH_PADRAO, type AtividadePh, type ConfigPh, type LinhaPacotePh, type SnapshotPh } from "@/lib/pacoteHoras/carrinho";
 
 export const PH_BASE = "/pacote-horas";
@@ -11,5 +12,6 @@ export function usePhState() {
   const [config, setConfig] = usePersistentState<ConfigPh>("ito.pacote-horas.config", CONFIG_PH_PADRAO);
   const [atual, setAtual] = usePersistentState<CotacaoAtualPh>("ito.pacote-horas.atual", COTACAO_PH_VAZIA);
   const [snapshot, setSnapshot] = usePersistentState<SnapshotPh | null>("ito.pacote-horas.snapshot", null);
-  return { linhas, setLinhas, atividades, setAtividades, config: { ...CONFIG_PH_PADRAO, ...config }, setConfig, atual, setAtual, snapshot, setSnapshot };
+  const [arquivo, setArquivo] = usePersistentState<ArquivoOrigemPh | null>("ito.pacote-horas.arquivo", null);
+  return { arquivo, setArquivo, linhas, setLinhas, atividades, setAtividades, config: { ...CONFIG_PH_PADRAO, ...config }, setConfig, atual, setAtual, snapshot, setSnapshot };
 }

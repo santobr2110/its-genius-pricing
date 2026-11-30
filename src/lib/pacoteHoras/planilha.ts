@@ -114,7 +114,7 @@ export async function baixarPlanilhaPadrao(niveis: PhNivel[], tecs: PhTecnologia
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export interface LinhaImportada { linha: number; fase: string; atividade: string; tecnologia: string; tecnologiaId: string | null; horas: number; observacao: string; erros: string[] }
+export interface LinhaImportada { linha: number; fase: string; atividade: string; tecnologia: string; tecnologiaId: string | null; horas: number; observacao: string; erros: string[]; ia?: { confianca: "alta" | "media" | "baixa"; nota: string; original: string } }
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
@@ -127,15 +127,63 @@ export function validarLinha(l: Omit<LinhaImportada, "erros" | "tecnologiaId">, 
   return { ...l, tecnologiaId: t && t.ativo ? t.id : null, erros };
 }
 
-export function lerPlanilha(buf: ArrayBuffer, tecs: PhTecnologia[]): LinhaImportada[] {
+/** Sinônimos aceitos em cada coluna — o cabeçalho pode estar em qualquer ordem. */
+const SINONIMOS: Record<"fase" | "atividade" | "tecnologia" | "horas" | "observacao", string[]> = {
+  fase: ["fase", "etapa", "macro atividade", "macroatividade", "grupo"],
+  atividade: ["atividade", "tarefa", "descricao", "entregavel", "item"],
+  tecnologia: ["tecnologia", "stack", "produto", "plataforma", "ferramenta", "tecnologia vinculada"],
+  horas: ["horas", "hora", "esforco", "duracao", "hh", "qtd horas", "esforco (h)", "horas estimadas"],
+  observacao: ["observacao", "observacoes", "premissa", "premissas", "comentario", "obs"],
+};
+const limpa = (c: unknown) => norm(String(c ?? "")).replace(/[*:]/g, "").trim();
+const casa = (c: string, sins: string[]) => sins.some((x) => c === x || c.startsWith(x + " ") || c.startsWith(x + "("));
+
+/** Localiza a linha de cabeçalho e o índice de cada coluna; null quando não reconhece Atividade, Tecnologia e Horas. */
+export function detectarColunas(rows: unknown[][]) {
+  for (let i = 0; i < Math.min(rows.length, 30); i++) {
+    const cels = rows[i].map(limpa);
+    const idx = Object.fromEntries(Object.entries(SINONIMOS).map(([k, sins]) => [k, cels.findIndex((c) => c && casa(c, sins))])) as Record<keyof typeof SINONIMOS, number>;
+    if (idx.atividade >= 0 && idx.tecnologia >= 0 && idx.horas >= 0) return { linhaCabecalho: i, idx };
+  }
+  return null;
+}
+
+/** Linhas brutas da primeira aba útil, como texto — base tanto do leitor quanto da IA. */
+export function lerLinhasBrutas(buf: ArrayBuffer): string[][] {
   const wb = XLSX.read(buf, { type: "array" });
   const ws = wb.Sheets["Atividades"] ?? wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
-  const ini = Math.max(0, rows.findIndex((r) => norm(String(r[0] ?? "")).replace("*", "").trim() === "fase"));
-  return rows.slice(ini + 1).map((r, j) => ({ r, i: ini + j })).filter(({ r }) => r.some((c) => String(c).trim() !== "") && norm(String(r[0] ?? "")) !== "total de horas")
-    .map(({ r, i }) => validarLinha({ linha: i + 2, fase: String(r[0] ?? ""), atividade: String(r[1] ?? ""), tecnologia: String(r[2] ?? ""),
-      horas: Number(String(r[3]).replace(",", ".")), observacao: String(r[4] ?? "") }, tecs));
+  return rows.map((r) => r.map((c) => String(c ?? "").trim())).filter((r) => r.some((c) => c !== ""));
 }
+
+export interface LeituraPlanilha { linhas: LinhaImportada[]; brutas: string[][]; estruturaReconhecida: boolean }
+
+export function lerPlanilha(buf: ArrayBuffer, tecs: PhTecnologia[]): LeituraPlanilha {
+  const brutas = lerLinhasBrutas(buf);
+  const det = detectarColunas(brutas);
+  if (!det) return { linhas: [], brutas, estruturaReconhecida: false };
+  const { linhaCabecalho, idx } = det;
+  const get = (r: string[], k: keyof typeof idx) => (idx[k] >= 0 ? r[idx[k]] ?? "" : "");
+  let faseAnterior = "";
+  const linhas = brutas.slice(linhaCabecalho + 1).map((r, j) => ({ r, n: linhaCabecalho + j + 2 }))
+    .filter(({ r }) => !/^total/.test(norm(r[0] ?? "")) && !/^total/.test(norm(get(r, "atividade"))))
+    .map(({ r, n }) => {
+      const fase = get(r, "fase") || faseAnterior; faseAnterior = fase;
+      return validarLinha({ linha: n, fase, atividade: get(r, "atividade"), tecnologia: get(r, "tecnologia"),
+        horas: Number(get(r, "horas").replace(",", ".")), observacao: get(r, "observacao") }, tecs);
+    });
+  return { linhas, brutas, estruturaReconhecida: true };
+}
+
+export interface LinhaIa { linhaPlanilha: number; fase: string; atividade: string; tecnologiaId: string; tecnologiaOriginal: string; horas: number; observacao: string; confianca: "alta" | "media" | "baixa"; nota: string }
+
+/** Converte a resposta da IA em linhas de pré-visualização, revalidadas pelo cadastro vivo. */
+export const linhasDaIa = (ls: LinhaIa[], tecs: PhTecnologia[]): LinhaImportada[] =>
+  ls.map((l) => {
+    const nome = tecs.find((t) => t.id === l.tecnologiaId)?.nome ?? l.tecnologiaOriginal;
+    return { ...validarLinha({ linha: l.linhaPlanilha, fase: l.fase, atividade: l.atividade, tecnologia: nome, horas: Math.round(l.horas), observacao: l.observacao }, tecs),
+      ia: { confianca: l.confianca, nota: l.nota, original: l.tecnologiaOriginal } };
+  });
 
 export const paraAtividades = (ls: LinhaImportada[], novoId: () => string): AtividadePh[] =>
   ls.filter((l) => !l.erros.length).map((l) => ({ id: novoId(), fase: l.fase.trim(), atividade: l.atividade.trim(), tecnologiaId: l.tecnologiaId!, horas: l.horas, observacao: l.observacao.trim() || undefined }));

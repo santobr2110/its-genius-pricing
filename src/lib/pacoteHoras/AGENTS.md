@@ -9,3 +9,5 @@
 - Package technologies = active ph_tecnologias of the line level, optionally narrowed by LinhaPacotePh.tecnologiaIds (`tecnologiasDaLinha`); empty selection or ids outside the level mean all of the level.
 - Financeiro screens mirror Treinamento's (Resultado / Impostos & Markup with fiscal SKU card / Comissões with fixed-or-scale rule); produto_padrao and comissao_regra are edited only there, hidden from Parâmetros.
 - Proposta screen mirrors Treinamento's (left column of fields, Emitir, Word/Cotação-ROI download + preview); Cotação/ROI lives in pacote-horas/Resumo.tsx.
+- Imported consultancy xlsx: columns detected by header synonyms (`detectarColunas`), empty Fase inherits the row above; unrecognised layouts go to edge function `ph-importar-ia` (Gateway, JSON schema) which only proposes rows — ids are re-validated against the live catalog and the user confirms in the preview.
+- The original xlsx is uploaded to private bucket `ph-planilhas/<uid>/…` only on save and referenced in `payload.arquivoOrigem` — no orphan files from abandoned imports.

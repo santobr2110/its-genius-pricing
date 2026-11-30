@@ -23,7 +23,9 @@ import { usePricingApproval } from "@/hooks/usePricingApproval";
 import { usePhCotacoes } from "@/hooks/usePhCotacoes";
 import { tecnologiasIncluidas, type Modalidade, type PhTemplate } from "@/lib/pacoteHoras/calc";
 import { congelar, tecnologiasDaLinha, CONFIG_PH_PADRAO, type AtividadePh, type ItemResultadoPh, type LinhaPacotePh } from "@/lib/pacoteHoras/carrinho";
-import { baixarPlanilhaPadrao, lerPlanilha, paraAtividades, validarLinha, type LinhaImportada } from "@/lib/pacoteHoras/planilha";
+import { baixarPlanilhaPadrao, lerPlanilha, linhasDaIa, paraAtividades, validarLinha, type LinhaIa, type LinhaImportada } from "@/lib/pacoteHoras/planilha";
+import { supabase } from "@/integrations/supabase/client";
+import { FileSpreadsheet, Sparkles } from "lucide-react";
 import { COTACAO_PH_VAZIA } from "./usePhState";
 import { usePhResultado } from "./usePhResultado";
 
@@ -36,12 +38,15 @@ export default function PhConfigurador() {
   const { can, user } = useAuth();
   const R = usePhResultado();
   const { cad, st, res, vivo, congeladoIntacto, diffs, entradasVivas, globaisVivos, rentabilidadeCotacao, pctGp, params, municipios } = R;
-  const { linhas, setLinhas, atividades, setAtividades, config, setConfig, atual, setAtual, snapshot, setSnapshot } = st;
+  const { linhas, setLinhas, atividades, setAtividades, config, setConfig, atual, setAtual, snapshot, setSnapshot, arquivo, setArquivo } = st;
   const cot = usePhCotacoes();
   const [salvando, setSalvando] = useState(false);
   const [tplOpen, setTplOpen] = useState(false);
   const [importadas, setImportadas] = useState<LinhaImportada[] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [arqPendente, setArqPendente] = useState<File | null>(null);
+  const [leitura, setLeitura] = useState<{ arquivo: File; brutas: string[][]; viaIa: boolean; resumoIa?: string } | null>(null);
+  const [iaRodando, setIaRodando] = useState(false);
   const podeCotar = can("page.ph.quote");
   const m = config.modalidade;
   const approval = usePricingApproval({ offering: "pacote-horas", targetType: "pricing_preset", targetId: atual.id, rentPct: res.rentabilidadePerc,
@@ -60,16 +65,23 @@ export default function PhConfigurador() {
     const nome = atual.nome.trim() || atual.cliente.trim();
     setSalvando(true);
     try {
+      let arquivoOrigem = arquivo ?? undefined;
+      if (arqPendente && user) {
+        const path = `${user.id}/${crypto.randomUUID()}-${arqPendente.name.replace(/[^\w.\-]+/g, "_")}`;
+        const up = await supabase.storage.from("ph-planilhas").upload(path, arqPendente, { contentType: arqPendente.type || "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        if (up.error) throw new Error("Não foi possível guardar a planilha original: " + up.error.message);
+        arquivoOrigem = { path, nome: arqPendente.name, tamanho: arqPendente.size, enviadoEm: new Date().toISOString(), viaIa: leitura?.viaIa ?? false };
+      }
       const snap = congelar(m, linhas, atividades, entradasVivas, globaisVivos, config.municipio, user?.id ?? "", R.tiersVivos, snapshot?.versao ?? 0);
-      const r = await cot.salvar(atual.id, nome, atual.cliente, { linhas, atividades, config, snapshot: snap,
+      const r = await cot.salvar(atual.id, nome, atual.cliente, { linhas, atividades, config, snapshot: snap, arquivoOrigem,
         resumo: { custoTotal: vivo.custoTotal, precoFinalTotal: vivo.precoFinalTotal, rentabilidadePerc: vivo.rentabilidadePerc } }, atual);
-      setSnapshot(snap); setAtual({ ...atual, id: r.id, nome, codigo: r.codigo ?? atual.codigo });
+      setSnapshot(snap); setArquivo(arquivoOrigem ?? null); setArqPendente(null); setAtual({ ...atual, id: r.id, nome, codigo: r.codigo ?? atual.codigo });
       toast.success("Cotação salva e valores congelados");
     } catch (e) { toast.error((e as Error).message); } finally { setSalvando(false); }
   };
   const nova = () => {
     if ((linhas.length || atividades.length) && !confirm("Começar uma nova cotação? O que já foi salvo continua em Cotações.")) return;
-    setLinhas([]); setAtividades([]); setConfig({ ...CONFIG_PH_PADRAO, municipio: params.municipioPadrao }); setAtual(COTACAO_PH_VAZIA); setSnapshot(null);
+    setLinhas([]); setAtividades([]); setConfig({ ...CONFIG_PH_PADRAO, municipio: params.municipioPadrao }); setAtual(COTACAO_PH_VAZIA); setSnapshot(null); setArquivo(null); setArqPendente(null);
   };
   const aplicarTemplate = (t: PhTemplate) => {
     if (t.modalidade === "pacote") setLinhas((t.estrutura.linhas ?? []).map((l) => ({ id: novoId(), nivelId: l.nivelId, horas: l.horas, tecnologiaIds: [...l.tecnologiaIds], descontoPerc: 0 })));
@@ -77,7 +89,37 @@ export default function PhConfigurador() {
     setTplOpen(false); toast.success(`Template "${t.nome}" carregado — preços recalculados pelo cadastro atual`);
   };
   const importar = async (f: File) => {
-    try { setImportadas(lerPlanilha(await f.arrayBuffer(), cad.tecnologias)); } catch { toast.error("Não foi possível ler a planilha."); }
+    try {
+      const r = lerPlanilha(await f.arrayBuffer(), cad.tecnologias);
+      setLeitura({ arquivo: f, brutas: r.brutas, viaIa: false });
+      if (!r.estruturaReconhecida || !r.linhas.some((l) => !l.erros.length)) {
+        toast.info("Não reconheci as colunas da planilha — vou pedir ajuda à IA.");
+        await corrigirComIa(f, r.brutas);
+      } else setImportadas(r.linhas);
+    } catch { toast.error("Não foi possível ler a planilha."); }
+  };
+  const corrigirComIa = async (f: File, brutas: string[][]) => {
+    if (!brutas.length) return toast.error("A planilha está vazia.");
+    if (brutas.length > 400) return toast.error("A planilha tem mais de 400 linhas; divida-a para usar a IA.");
+    setIaRodando(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ph-importar-ia", { body: { linhas: brutas.map((r) => r.map((c) => c.slice(0, 500))) } });
+      if (error || data?.error) {
+        let msg = data?.error as string | undefined;
+        try { msg = msg ?? (await (error as { context?: Response }).context?.json())?.error; } catch { /* sem corpo */ }
+        throw new Error(msg ?? "A IA não conseguiu analisar a planilha.");
+      }
+      const ls = linhasDaIa(data.linhas as LinhaIa[], cad.tecnologias);
+      if (!ls.length) throw new Error("A IA não encontrou atividades na planilha.");
+      setLeitura({ arquivo: f, brutas, viaIa: true, resumoIa: data.observacoes });
+      setImportadas(ls);
+    } catch (e) { toast.error((e as Error).message); } finally { setIaRodando(false); }
+  };
+  const baixarOriginal = async () => {
+    if (!arquivo) return;
+    const { data, error } = await supabase.storage.from("ph-planilhas").createSignedUrl(arquivo.path, 60, { download: arquivo.nome });
+    if (error || !data) return toast.error("Não foi possível baixar a planilha original.");
+    window.location.assign(data.signedUrl);
   };
 
   if (R.loading) return <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando…</p>;
@@ -169,11 +211,21 @@ export default function PhConfigurador() {
                   <Button size="sm" variant="outline" onClick={() => void baixarPlanilhaPadrao(cad.niveis, cad.tecnologias)}><Download className="h-4 w-4 mr-1" /> Baixar planilha padrão</Button>
                   <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4 mr-1" /> Importar planilha</Button>
                   <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importar(f); e.target.value = ""; }} />
+                  {iaRodando && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> IA analisando a planilha…</span>}
                   <Button size="sm" disabled={!tecAtivas.length} onClick={() => setAtividades([...atividades, { id: novoId(), fase: fases[fases.length - 1] ?? "1. Fase", atividade: "", tecnologiaId: tecAtivas[0].id, horas: 1 }])}><Plus className="h-4 w-4 mr-1" /> Atividade</Button>
                 </div></CardHeader>
               <CardContent
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) importar(f); }}>
+                {(arqPendente || arquivo) && (
+                  <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+                    <FileSpreadsheet className="h-4 w-4 text-primary" />
+                    <span>Planilha de origem: <span className="font-medium">{arqPendente?.name ?? arquivo?.nome}</span></span>
+                    {(arqPendente ? leitura?.viaIa : arquivo?.viaIa) && <Badge variant="secondary" className="gap-1"><Sparkles className="h-3 w-3" /> organizada com IA</Badge>}
+                    {arqPendente ? <span className="text-muted-foreground">· será guardada ao salvar</span>
+                      : <Button size="sm" variant="ghost" className="h-7" onClick={() => void baixarOriginal()}><Download className="h-3 w-3 mr-1" /> Baixar original</Button>}
+                  </div>
+                )}
                 {!atividades.length && <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">Arraste a planilha aqui, importe ou adicione atividades manualmente.</p>}
                 {fases.map((f) => {
                   const ats = atividades.filter((a) => a.fase === f);
@@ -257,12 +309,15 @@ export default function PhConfigurador() {
 
       <Dialog open={!!importadas} onOpenChange={(o) => !o && setImportadas(null)}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Pré-visualização da planilha</DialogTitle><DialogDescription>Corrija as linhas com erro antes de confirmar. Linhas com erro não são importadas.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Pré-visualização da planilha</DialogTitle><DialogDescription>Corrija as linhas com erro antes de confirmar. Linhas com erro não são importadas.{leitura?.viaIa && " Linhas em amarelo são sugestões da IA com dúvida: confira antes de importar."}</DialogDescription></DialogHeader>
+          {leitura?.viaIa && leitura.resumoIa && <p className="flex gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-xs"><Sparkles className="h-4 w-4 shrink-0 text-primary" />{leitura.resumoIa}</p>}
+          {leitura && !leitura.viaIa && <div className="flex justify-end"><Button size="sm" variant="outline" disabled={iaRodando} onClick={() => void corrigirComIa(leitura.arquivo, leitura.brutas)}>
+            {iaRodando ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />} Reorganizar com IA</Button></div>}
           <Table><TableHeader><TableRow><TableHead>#</TableHead><TableHead>Fase</TableHead><TableHead>Atividade</TableHead><TableHead>Tecnologia</TableHead><TableHead>Horas</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
             <TableBody>{(importadas ?? []).map((l, k) => {
               const set = (p: Partial<LinhaImportada>) => setImportadas((arr) => arr!.map((x, i) => (i === k ? validarLinha({ ...x, ...p }, cad.tecnologias) : x)));
               return (
-                <TableRow key={k}>
+                <TableRow key={k} className={l.ia && l.ia.confianca !== "alta" ? "bg-amber-50 dark:bg-amber-950/30" : ""}>
                   <TableCell className="text-xs">{l.linha}</TableCell>
                   <TableCell><Input className="h-8" value={l.fase} onChange={(e) => set({ fase: e.target.value })} /></TableCell>
                   <TableCell><Input className="h-8" value={l.atividade} onChange={(e) => set({ atividade: e.target.value })} /></TableCell>
@@ -270,13 +325,15 @@ export default function PhConfigurador() {
                     <SelectTrigger className="h-8"><SelectValue placeholder={l.tecnologia || "Escolher"} /></SelectTrigger>
                     <SelectContent>{tecAtivas.map((t) => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}</SelectContent></Select></TableCell>
                   <TableCell><Input className="h-8 w-20" type="number" value={Number.isFinite(l.horas) ? l.horas : ""} onChange={(e) => set({ horas: Number(e.target.value) })} /></TableCell>
-                  <TableCell className="text-xs">{l.erros.length ? <span className="text-destructive">{l.erros.join(" · ")}</span> : "OK"}</TableCell>
+                  <TableCell className="text-xs">{l.erros.length ? <span className="text-destructive">{l.erros.join(" · ")}</span> : "OK"}
+                    {l.ia && l.ia.confianca !== "alta" && <p className="text-amber-700 dark:text-amber-400">IA ({l.ia.confianca}){l.ia.original ? ` · planilha: "${l.ia.original}"` : ""}{l.ia.nota ? ` · ${l.ia.nota}` : ""}</p>}</TableCell>
                 </TableRow>
               );
             })}</TableBody></Table>
           <DialogFooter>
             <Button variant="outline" onClick={() => setImportadas(null)}>Cancelar</Button>
-            <Button onClick={() => { const n = paraAtividades(importadas ?? [], novoId); setAtividades([...atividades, ...n]); setImportadas(null); toast.success(`${n.length} atividade(s) importada(s)`); }}>
+            <Button onClick={() => { const n = paraAtividades(importadas ?? [], novoId); setAtividades([...atividades, ...n]); setImportadas(null);
+              if (leitura) { setArqPendente(leitura.arquivo); setArquivo(arquivo ? { ...arquivo, viaIa: leitura.viaIa } : null); } toast.success(`${n.length} atividade(s) importada(s)`); }}>
               <Wand2 className="h-4 w-4 mr-1" /> Importar {(importadas ?? []).filter((l) => !l.erros.length).length} linha(s)</Button>
           </DialogFooter>
         </DialogContent>

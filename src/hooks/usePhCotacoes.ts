@@ -9,7 +9,8 @@ export const PH_GROUP = "ito";
 export const PH_OFFERING = "pacote-horas";
 
 export interface PhEmissao { emitidoEm: string; emitidoPor: string; formato: string; modelo: ModeloPropostaPh }
-export interface PhPayload { linhas: LinhaPacotePh[]; atividades: AtividadePh[]; config: ConfigPh; snapshot?: SnapshotPh; resumo?: Record<string, unknown>; emissoes?: PhEmissao[] }
+export interface ArquivoOrigemPh { path: string; nome: string; tamanho: number; enviadoEm: string; viaIa?: boolean }
+export interface PhPayload { arquivoOrigem?: ArquivoOrigemPh; linhas: LinhaPacotePh[]; atividades: AtividadePh[]; config: ConfigPh; snapshot?: SnapshotPh; resumo?: Record<string, unknown>; emissoes?: PhEmissao[] }
 export interface PhMeta { gerenteConta?: string; especialistaBU?: string; salesforce?: string; arquitetoBU?: string }
 export interface PhCotacao {
   id: string; name: string; client_name: string | null; quote_code: string | null;

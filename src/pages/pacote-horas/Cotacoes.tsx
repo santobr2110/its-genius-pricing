@@ -18,7 +18,7 @@ export default function PhCotacoes() {
   const [busca, setBusca] = useState("");
   const abrir = (c: PhCotacao) => {
     const p = c.payload ?? ({} as PhCotacao["payload"]);
-    st.setLinhas(p.linhas ?? []); st.setAtividades(p.atividades ?? []); st.setConfig({ ...CONFIG_PH_PADRAO, ...(p.config ?? {}) }); st.setSnapshot(p.snapshot ?? null);
+    st.setLinhas(p.linhas ?? []); st.setAtividades(p.atividades ?? []); st.setConfig({ ...CONFIG_PH_PADRAO, ...(p.config ?? {}) }); st.setSnapshot(p.snapshot ?? null); st.setArquivo(p.arquivoOrigem ?? null);
     st.setAtual({ id: c.id, nome: c.name, cliente: c.client_name ?? "", codigo: c.quote_code, gerenteConta: c.account_manager ?? "", especialistaBU: c.bu_specialist ?? "", salesforce: c.salesforce_code ?? "", arquitetoBU: c.bu_architect ?? "" });
     nav(PH_BASE);
   };
