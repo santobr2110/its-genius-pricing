@@ -10,6 +10,8 @@ export interface ModeloPropostaPh {
   validadeHoras: string; titulo: string; descricao: string; foraEscopo: string;
   pacotes: ItemPropostaPacote[]; fases: FasePropostaConsultoria[]; horasTotal: number; total: number;
   tributos: { pisPerc: number; cofinsPerc: number; issPerc: number } | null;
+  /** Dados da tela de proposta (ausentes em emissões antigas). */
+  contato?: string; email?: string; condicoesPagamento?: string; observacoes?: string; versao?: number | null;
 }
 
 const txt = (v: unknown) => (typeof v === "string" && v.trim() ? v : A_CONFIRMAR);
@@ -18,6 +20,7 @@ const preencher = (t: string, m: Record<string, string>) => t.replace(/\{(\w+)\}
 export function montarModeloPropostaPh(opts: {
   carrinho: CarrinhoPh; modalidade: Modalidade; params: PhParams; textos: Record<string, unknown>;
   codigo: string; cliente: string; hoje?: Date; atividadesObs?: Record<string, string | undefined>;
+  contato?: string; email?: string; condicoesPagamento?: string; observacoes?: string; validadeDias?: number; versao?: number | null;
 }): ModeloPropostaPh {
   const { carrinho: c, modalidade, params, textos } = opts;
   const ok = c.itens.filter((i) => !i.erros.length);
@@ -37,7 +40,8 @@ export function montarModeloPropostaPh(opts: {
   const t0 = ok[0]?.fixos;
   return {
     layoutVersao: 1, modalidade, codigo: opts.codigo, cliente: opts.cliente || A_CONFIRMAR,
-    data: (opts.hoje ?? new Date()).toISOString().slice(0, 10), cidade: params.cidade, validadeDias: params.validadeDias,
+    data: (opts.hoje ?? new Date()).toISOString().slice(0, 10), cidade: params.cidade, validadeDias: opts.validadeDias ?? params.validadeDias,
+    contato: opts.contato || undefined, email: opts.email || undefined, condicoesPagamento: opts.condicoesPagamento || undefined, observacoes: opts.observacoes || undefined, versao: opts.versao ?? null,
     validadeHoras: params.validadeHorasMeses ? `${params.validadeHorasMeses} meses` : A_CONFIRMAR,
     titulo: preencher(txt(textos[`${pre}titulo`]), ph), descricao: preencher(txt(textos[`${pre}descricao`]), ph), foraEscopo: txt(textos[`${pre}fora_escopo`]),
     pacotes: modalidade === "pacote" ? ok.map((i) => ({ nivel: i.entrada.nivelNome, horas: i.entrada.horas, tecnologias: i.entrada.tecnologias, total: i.precoFinal, valorHora: i.precoHora })) : [],

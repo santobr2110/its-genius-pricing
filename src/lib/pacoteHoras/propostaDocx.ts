@@ -28,12 +28,14 @@ export function documentoPropostaPh(m: ModeloPropostaPh): Document {
     : tabela(["Fase", "Atividade", "Tecnologia", "Horas"], m.fases.flatMap((f) => f.atividades.map((a) => [f.fase, a.atividade, a.tecnologia, h(a.horas)])), ["Total de horas", "", "", h(m.horasTotal)]);
   return new Document({ sections: [{ children: [
     p("PROPOSTA COMERCIAL", { bold: true, size: 36, color: COR }), p(m.titulo, { bold: true, size: 28, color: COR }),
-    p(`Cliente: ${m.cliente}`), p(`Proposta ${m.codigo} · ${m.cidade}, ${dataExtenso(m.data)}`),
+    p(`Cliente: ${m.cliente}`), ...(m.contato ? [p(`A/C ${m.contato}${m.email ? ` · ${m.email}` : ""}`)] : []), p(`Proposta ${m.codigo} · ${m.cidade}, ${dataExtenso(m.data)}`),
     p("Descrição", { bold: true, size: 24, color: COR }), ...bloco(m.descricao),
     p(m.modalidade === "pacote" ? "Pacotes" : "Estrutura do projeto", { bold: true, size: 24, color: COR }), corpo,
     ...(m.modalidade === "consultoria" ? [p(`Investimento total: ${brl(m.total)}`, { bold: true })] : []),
     ...(m.modalidade === "pacote" ? [p(`Validade das horas: ${m.validadeHoras}`)] : []),
     p("Fora do escopo", { bold: true, size: 24, color: COR }), ...bloco(m.foraEscopo),
+    ...(m.condicoesPagamento ? [p("Condições de pagamento", { bold: true, size: 24, color: COR }), ...bloco(m.condicoesPagamento)] : []),
+    ...(m.observacoes ? [p("Observações", { bold: true, size: 24, color: COR }), ...bloco(m.observacoes)] : []),
     p(`Valores com impostos inclusos${m.tributos ? ` (ISS ${m.tributos.issPerc}% · PIS ${m.tributos.pisPerc}% · COFINS ${m.tributos.cofinsPerc}%)` : ""}. Proposta válida por ${m.validadeDias} dias.`),
   ] }] });
 }

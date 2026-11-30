@@ -8,3 +8,4 @@
 - Consultancy template xlsx is styled via exceljs (lazy-loaded); the importer locates the "Fase" header row, so banner rows above it are allowed.
 - Package technologies = active ph_tecnologias of the line level, optionally narrowed by LinhaPacotePh.tecnologiaIds (`tecnologiasDaLinha`); empty selection or ids outside the level mean all of the level.
 - Financeiro screens mirror Treinamento's (Resultado / Impostos & Markup with fiscal SKU card / Comissões with fixed-or-scale rule); produto_padrao and comissao_regra are edited only there, hidden from Parâmetros.
+- Proposta screen mirrors Treinamento's (left column of fields, Emitir, Word/Cotação-ROI download + preview); Cotação/ROI lives in pacote-horas/Resumo.tsx.
