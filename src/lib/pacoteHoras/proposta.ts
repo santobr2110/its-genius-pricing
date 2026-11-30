@@ -1,6 +1,8 @@
 // Modelo único da proposta do Pacote de Horas: alimenta prévia, PDF e Word. GP nunca entra no modelo.
 import type { CarrinhoPh } from "./carrinho";
 import type { Modalidade, PhParams } from "./calc";
+import { demonstrativoCliente, type DemonstrativoCliente } from "@/lib/pricing/demonstrativoCliente";
+import { parcelasDeLinhas } from "@/lib/pricing/reformaTributaria";
 
 export const A_CONFIRMAR = "[A CONFIRMAR]";
 export interface ItemPropostaPacote { nivel: string; horas: number; tecnologias: string[]; total: number; valorHora: number }
@@ -12,6 +14,7 @@ export interface ModeloPropostaPh {
   tributos: { pisPerc: number; cofinsPerc: number; issPerc: number } | null;
   /** Dados da tela de proposta (ausentes em emissões antigas). */
   contato?: string; email?: string; condicoesPagamento?: string; observacoes?: string; versao?: number | null;
+  consultor?: string; salesforce?: string; conteudoTemplate?: Record<string, string>; demonstrativo?: DemonstrativoCliente;
 }
 
 const txt = (v: unknown) => (typeof v === "string" && v.trim() ? v : A_CONFIRMAR);
@@ -21,6 +24,7 @@ export function montarModeloPropostaPh(opts: {
   carrinho: CarrinhoPh; modalidade: Modalidade; params: PhParams; textos: Record<string, unknown>;
   codigo: string; cliente: string; hoje?: Date; atividadesObs?: Record<string, string | undefined>;
   contato?: string; email?: string; condicoesPagamento?: string; observacoes?: string; validadeDias?: number; versao?: number | null;
+  consultor?: string; salesforce?: string;
 }): ModeloPropostaPh {
   const { carrinho: c, modalidade, params, textos } = opts;
   const ok = c.itens.filter((i) => !i.erros.length);
@@ -39,7 +43,10 @@ export function montarModeloPropostaPh(opts: {
   }
   const t0 = ok[0]?.fixos;
   return {
-    layoutVersao: 1, modalidade, codigo: opts.codigo, cliente: opts.cliente || A_CONFIRMAR,
+    layoutVersao: 2, modalidade, codigo: opts.codigo, cliente: opts.cliente || A_CONFIRMAR,
+    consultor: opts.consultor, salesforce: opts.salesforce,
+    conteudoTemplate: Object.fromEntries(Object.entries(textos).filter(([k, v]) => (k.startsWith("proposta_") || k === "produto_padrao") && typeof v === "string").map(([k, v]) => [k, String(v)])),
+    demonstrativo: demonstrativoCliente(parcelasDeLinhas(ok)),
     data: (opts.hoje ?? new Date()).toISOString().slice(0, 10), cidade: params.cidade, validadeDias: opts.validadeDias ?? params.validadeDias,
     contato: opts.contato || undefined, email: opts.email || undefined, condicoesPagamento: opts.condicoesPagamento || undefined, observacoes: opts.observacoes || undefined, versao: opts.versao ?? null,
     validadeHoras: params.validadeHorasMeses ? `${params.validadeHorasMeses} meses` : A_CONFIRMAR,

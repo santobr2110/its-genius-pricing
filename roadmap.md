@@ -1,3 +1,7 @@
+# PH — Proposta Word no padrão SRE
+- [x] Usar a base Word SRE com parâmetros, descritivos e estrutura do PH, preservando emissões antigas.
+- [x] Validar ambas modalidades (18 testes), cotação temporária salva e emitida, Word baixado e capa conferida; 80 partes visuais idênticas ao SRE e dados temporários removidos.
+
 # Zabbix — Divergência ao salvar dados do cliente
 - [x] Comparar relatórios: pagamento 30 dias mudou de 20% para 40% ao substituir snapshot no salvamento.
 - [x] Preservar congelamento e resumo ao salvar dados comerciais; 74 testes passaram e cópia temporária da Vale salva/reaberta com snapshot idêntico, custo R$ 366.300 e ROI 27,94%, sem erros; cópia removida da lista.

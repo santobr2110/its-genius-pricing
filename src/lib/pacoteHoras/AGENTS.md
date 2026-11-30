@@ -3,7 +3,7 @@
 - Project management (GP) hours enter cost only (allocated by hours) and never appear in the proposal model — the client buys packages/projects, not management.
 - Templates store structure and hours, never price or client; prices always recalculate from the live registry. Every saved quote upserts one "candidata"; only "publicado" shows in the Configurador.
 - The consultancy spreadsheet is generated from the live registry (`planilha.ts`) and imports are validated against it — the technology list never diverges.
-- Proposal: one pure `montarModeloPropostaPh` for preview/PDF/Word, frozen in payload.emissoes; `gerarPropostaPhDocx` dispatches by layoutVersao (1 = programmatic; future .docx template = new version).
+- Proposal: one pure `montarModeloPropostaPh` for preview/PDF/Word, frozen in payload.emissoes including PH texts and taxes; `gerarPropostaPhDocx` dispatches by layoutVersao (1 = legacy programmatic, 2 = PH .docx derived from the SRE base), preserving historical emissions and keeping visuals in the template.
 - Below `rentabilidade_piso_perc` the proposal needs an approved request (`podeEmitirPh`).
 - Consultancy template xlsx is styled via exceljs (lazy-loaded); the importer locates the "Fase" header row, so banner rows above it are allowed.
 - Package technologies = active ph_tecnologias of the line level, optionally narrowed by LinhaPacotePh.tecnologiaIds (`tecnologiasDaLinha`); empty selection or ids outside the level mean all of the level.

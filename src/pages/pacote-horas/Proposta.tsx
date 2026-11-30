@@ -21,6 +21,7 @@ import { podeEmitirPh } from "@/lib/pacoteHoras/carrinho";
 import { A_CONFIRMAR, dataExtenso, montarModeloPropostaPh, type ModeloPropostaPh } from "@/lib/pacoteHoras/proposta";
 import { gerarPropostaPhDocx } from "@/lib/pacoteHoras/propostaDocx";
 import { usePhResultado } from "./usePhResultado";
+import { linhasDemonstrativo } from "@/lib/pricing/demonstrativoCliente";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const T = ({ t }: { t: string }) => <>{t.split("\n").map((l, i) => <p key={i} className={l.includes(A_CONFIRMAR) ? "bg-yellow-200/60 dark:bg-yellow-500/30" : ""}>{l}</p>)}</>;
@@ -46,6 +47,7 @@ export function PropostaPhDoc({ m }: { m: ModeloPropostaPh }) {
       <section><h3 className="font-semibold text-primary">Fora do escopo</h3><T t={m.foraEscopo} /></section>
       {m.condicoesPagamento && <section><h3 className="font-semibold text-primary">Condições de pagamento</h3><T t={m.condicoesPagamento} /></section>}
       {m.observacoes && <section><h3 className="font-semibold text-primary">Observações</h3><T t={m.observacoes} /></section>}
+      {m.demonstrativo && <section><h3 className="font-semibold text-primary">Composição do preço ao cliente</h3><T t={linhasDemonstrativo(m.demonstrativo).join("\n")} /></section>}
       <p className="text-xs text-muted-foreground">Valores com impostos inclusos{m.tributos ? ` (ISS ${m.tributos.issPerc}% · PIS ${m.tributos.pisPerc}% · COFINS ${m.tributos.cofinsPerc}%)` : ""}. Proposta válida por {m.validadeDias} dias.</p>
     </div>
   );
@@ -74,8 +76,10 @@ export default function PhProposta() {
   const textos = useMemo(() => Object.fromEntries(cad.params.map((p) => [p.key, p.value])), [cad.params]);
   const validadeDias = d.validadeDias ?? params.validadeDias;
   const modelo = useMemo(() => montarModeloPropostaPh({ carrinho: res, modalidade: st.config.modalidade, params, textos, codigo: st.atual.codigo ?? "—", cliente: st.atual.cliente,
+    consultor: st.atual.gerenteConta, salesforce: st.atual.salesforce,
+    atividadesObs: Object.fromEntries(st.atividades.map((a) => [a.id, a.observacao])),
     contato: d.contato, email: d.email, condicoesPagamento: d.condicoesPagamento, observacoes: d.observacoes, validadeDias, versao: emissoes.length || null }),
-    [res, st.config.modalidade, params, textos, st.atual, d.contato, d.email, d.condicoesPagamento, d.observacoes, validadeDias, emissoes.length]);
+    [res, st.config.modalidade, st.atividades, params, textos, st.atual, d.contato, d.email, d.condicoesPagamento, d.observacoes, validadeDias, emissoes.length]);
   const bloqueio = !st.atual.id || !congeladoIntacto ? "Salve a cotação no Configurador antes de emitir a proposta."
     : !podeEmitirPh(res, approval.effectiveStatus) ? (res.abaixoPiso ? "Rentabilidade abaixo do piso: a proposta só é emitida depois da aprovação." : "Há itens com erro na cotação.")
     : !pode ? "Você não tem permissão para emitir propostas do Pacote de Horas." : null;

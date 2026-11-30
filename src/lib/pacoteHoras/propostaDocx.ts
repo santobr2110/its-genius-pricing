@@ -1,6 +1,7 @@
 // Word da proposta do Pacote de Horas, gerado do mesmo ModeloPropostaPh da prévia (layoutVersao 1 = programático).
 import { AlignmentType, BorderStyle, Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { A_CONFIRMAR, dataExtenso, type ModeloPropostaPh } from "./proposta";
+import { gerarPropostaPhDocxV2 } from "./propostaDocxV2";
 
 const COR = "17392F", FONTE = "Segoe UI";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -40,9 +41,10 @@ export function documentoPropostaPh(m: ModeloPropostaPh): Document {
   ] }] });
 }
 
-/** Despachante por layoutVersao: 1 = programático; o template .docx (v2, docxtemplater) entra aqui quando for entregue. */
+/** Emissões anteriores mantêm o gerador programático; novas usam a base SRE. */
 export async function gerarPropostaPhDocx(m: ModeloPropostaPh): Promise<Blob> {
   switch (m.layoutVersao) {
+    case 2: return gerarPropostaPhDocxV2(m);
     default: return Packer.toBlob(documentoPropostaPh(m));
   }
 }
