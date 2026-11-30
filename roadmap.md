@@ -78,4 +78,4 @@
 # Smart Service Desk — SD5 Sites
 - [x] Regime Dedicado, exclusividade, motor de sites, tela Sites, custo no preço e alerta de rotinas; 47 testes.
 - [ ] Tela de Gates/Configurador ainda não existe (placeholder): exclusividade e travas de modalidade sem tela.
-- [ ] Ligar rotinas.fieldExigeSitePresencial depende da resposta do usuário.
+- [x] Usuário decidiu manter rotinas.fieldExigeSitePresencial desligado (a confirmar).
