@@ -22,7 +22,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePricingApproval } from "@/hooks/usePricingApproval";
 import { usePhCotacoes } from "@/hooks/usePhCotacoes";
 import { tecnologiasIncluidas, type Modalidade, type PhTemplate } from "@/lib/pacoteHoras/calc";
-import { congelar, tecnologiasDaLinha, CONFIG_PH_PADRAO, type AtividadePh, type ItemResultadoPh, type LinhaPacotePh } from "@/lib/pacoteHoras/carrinho";
+import { congelar, horasGpItem, tecnologiasDaLinha, CONFIG_PH_PADRAO, type AtividadePh, type ItemResultadoPh, type LinhaPacotePh } from "@/lib/pacoteHoras/carrinho";
 import { baixarPlanilhaPadrao, lerPlanilha, linhasDaIa, paraAtividades, validarLinha, type LinhaIa, type LinhaImportada } from "@/lib/pacoteHoras/planilha";
 import { supabase } from "@/integrations/supabase/client";
 import { FileSpreadsheet, Sparkles } from "lucide-react";
@@ -229,11 +229,11 @@ export default function PhConfigurador() {
                 {!atividades.length && <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">Arraste a planilha aqui, importe ou adicione atividades manualmente.</p>}
                 {fases.map((f) => {
                   const ats = atividades.filter((a) => a.fase === f);
-                  const sub = ats.reduce((s, a) => { const r = itemDe(a.id); return { h: s.h + a.horas, c: s.c + (r?.custoExecucao ?? 0) }; }, { h: 0, c: 0 });
+                  const sub = ats.reduce((s, a) => { const r = itemDe(a.id); return { h: s.h + a.horas, gp: s.gp + (r && !r.erros.length ? horasGpItem(r.entrada) : 0), c: s.c + (r?.custoExecucao ?? 0) }; }, { h: 0, gp: 0, c: 0 });
                   return (
                     <div key={f} className="mb-4">
-                      <div className="flex items-center justify-between text-sm font-semibold mb-1"><span>{f}</span><span className="text-xs text-muted-foreground">{hrs(sub.h)} · custo {brl(sub.c)}</span></div>
-                      <Table><TableHeader><TableRow><TableHead className="w-40">Fase</TableHead><TableHead>Atividade</TableHead><TableHead className="w-52">Tecnologia</TableHead><TableHead className="w-20">Nível</TableHead><TableHead className="w-20">Horas</TableHead><TableHead className="w-24 text-right">Custo</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm font-semibold mb-1"><span className="break-words min-w-0">{f}</span><span className="text-xs text-muted-foreground">Execução: {hrs(sub.h)} · GP: {hrs(sub.gp)} · custo {brl(sub.c)}</span></div>
+                      <Table><TableHeader><TableRow><TableHead className="w-40">Fase</TableHead><TableHead>Atividade</TableHead><TableHead className="w-52">Tecnologia</TableHead><TableHead className="w-20">Nível</TableHead><TableHead className="w-20">Horas</TableHead><TableHead className="w-24 text-right whitespace-nowrap">Horas GP</TableHead><TableHead className="w-24 text-right">Custo</TableHead><TableHead className="w-10" /></TableRow></TableHeader>
                         <TableBody>{ats.map((a) => {
                           const t = cad.tecnologias.find((x) => x.id === a.tecnologiaId); const r = itemDe(a.id);
                           return (
@@ -244,6 +244,7 @@ export default function PhConfigurador() {
                                 <SelectContent>{tecAtivas.map((x) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}</SelectContent></Select></TableCell>
                               <TableCell className="text-xs">{t ? nivelNome(t.nivel_id) : "—"}</TableCell>
                               <TableCell><Input className="h-8" type="number" min={1} value={a.horas} onChange={(e) => updA(a.id, { horas: Math.trunc(Number(e.target.value)) || 0 })} /></TableCell>
+                              <TableCell className="text-right text-xs tabular-nums whitespace-nowrap">{r && !r.erros.length ? hrs(horasGpItem(r.entrada)) : "—"}</TableCell>
                               <TableCell className="text-right text-xs tabular-nums">{r?.erros.length ? <span className="text-destructive" title={r.erros.join(" ")}>erro</span> : brl(r?.custoExecucao ?? 0)}</TableCell>
                               <TableCell><Button variant="ghost" size="icon" aria-label="Remover atividade" onClick={() => setAtividades(atividades.filter((x) => x.id !== a.id))}><Trash2 className="h-4 w-4" /></Button></TableCell>
                             </TableRow>
@@ -255,7 +256,7 @@ export default function PhConfigurador() {
                 {atividades.length > 0 && (
                   <div className="rounded-md bg-muted/40 p-3 text-sm grid grid-cols-2 md:grid-cols-4 gap-2">
                     <span>Execução: <b>{hrs(res.horasExecucao)}</b></span>
-                    <span>Gestão de projeto ({pct2(pctGp)}): <b>{hrs(res.horasGp)}</b> · {brl(res.custoGp)}</span>
+                    <span>Gestão de projeto (GP): <b>{hrs(res.horasGp)}</b> · {brl(res.custoGp)}</span>
                     <span>Custo total: <b>{brl(res.custoTotal)}</b></span>
                     <span>Preço: <b>{brl(res.precoFinalTotal)}</b></span>
                   </div>
