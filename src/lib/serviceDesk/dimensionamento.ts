@@ -21,8 +21,9 @@ export function custoPorPosicao(p: { salarioBase: number; adicionalNoturno: numb
 }
 
 export type RegimeCusto = "Pool" | "Semidedicado" | "Dedicado";
-export function resolveRegime(modalidade: string, itsm: string): RegimeCusto {
+export function resolveRegime(modalidade: string, itsm: string, exclusividade: string): RegimeCusto {
   if (modalidade !== "Remoto") return "Dedicado";
+  if (exclusividade === "Dedicado") return "Dedicado";
   if (itsm === "Cliente sem integracao") return "Semidedicado";
   return "Pool";
 }
@@ -49,6 +50,8 @@ export function dimensionarN1(e: EntradaN1): ResultadoN1 {
   const erlangDiurno = erl(e.volDiurno);
   const erlangNoturno = erl(e.volNoturno);
   const pool = e.regime === "Pool";
+  // Sem volume remoto não há fila: o piso do Erlang (que devolve 1 agente para volume 0) não cria time.
+  if (e.volDiurno + e.volNoturno === 0) return { capacidadeMensalFTE: cap, erlangDiurno, erlangNoturno, fteVolume: 0, fteCobrado: 0, fracaoPosto: 0, fte12x36: 0, reforco: 0, custoN1Base: 0, custoN1: 0 };
   let fteVolume = 0, fteCobrado = 0, fracaoPosto = 0, reforco = 0, custoN1Base: number;
   if (e.janela === "24x7") {
     const c = capacidadesPosto24x7({ capacidadeMensalFTE: cap, diasUteis: e.diasUteis, horasTurno: e.horasTurno, horasNoturnas: e.horasNoturnas, diasCorridos: e.diasCorridos });
@@ -64,7 +67,8 @@ export function dimensionarN1(e: EntradaN1): ResultadoN1 {
     fteCobrado = pool ? fteVolume : Math.max(fteVolume, erlangDiurno);
     custoN1Base = fteCobrado * e.custoPosicao8x5;
   }
-  const custoN1 = e.regime === "Pool" ? custoN1Base : e.regime === "Semidedicado" ? custoN1Base * e.fatorPenalizacao : 0; // Dedicado: custo migra para Sites
+  // Dedicado custa o time integral (sem fator); Presencial puro zera porque o volume remoto é zero.
+  const custoN1 = e.regime === "Semidedicado" ? custoN1Base * e.fatorPenalizacao : custoN1Base;
   return { capacidadeMensalFTE: cap, erlangDiurno, erlangNoturno, fteVolume, fteCobrado, fracaoPosto, fte12x36: fracaoPosto * 4, reforco, custoN1Base, custoN1 };
 }
 
@@ -94,4 +98,42 @@ export function custoPoolN2(p: { volumeTotal: number; percEscalonamento: number;
 /** Custo de uma visita presencial agendada: mão de obra mais translado. */
 export function custoPorVisita(p: { custoPosicaoPresencial8x5: number; diasUteis: number; horasTurno: number; duracaoHoras: number; translado: number }): number {
   return p.duracaoHoras * (p.custoPosicaoPresencial8x5 / (p.diasUteis * p.horasTurno)) + p.translado;
+}
+
+// ---- Sites presenciais (SD5). Sem piso de Erlang no campo; único arredondamento é o headcount inteiro.
+export interface SiteEntrada { nome: string; volumeDiurno: number; volumeNoturno: number }
+export interface EntradaSites {
+  presencialAtivo: boolean; janela: JanelaSd; sites: SiteEntrada[];
+  capacidadeCampoMes: number; diasUteis: number; horasTurno: number; horasNoturnas: number; diasCorridos: number;
+  custoCampo8x5: number; custoCampo12x36: number;
+}
+export interface SiteDimensionado extends SiteEntrada { volumeBase: number; fte: number; custo: number }
+export interface ResultadoSites {
+  sites: SiteDimensionado[]; capacidadeNoturnaPosto: number; volumeNoturnoTotal: number; custoDiurno: number;
+  postosNoturnos: number; fte12x36: number; custoNoturnoCompartilhado: number; custoSites: number;
+}
+
+/** 24x7: site dimensionado pelo diurno e madrugada num pool 12x36 único; outras janelas: base = diurno + noturno. */
+export function dimensionarSites(e: EntradaSites): ResultadoSites {
+  const vazio: ResultadoSites = { sites: [], capacidadeNoturnaPosto: 0, volumeNoturnoTotal: 0, custoDiurno: 0, postosNoturnos: 0, fte12x36: 0, custoNoturnoCompartilhado: 0, custoSites: 0 };
+  if (!e.presencialAtivo) return vazio;
+  const chamadosPorHora = e.capacidadeCampoMes / (e.diasUteis * e.horasTurno);
+  const capacidadeNoturnaPosto = chamadosPorHora * e.horasNoturnas * e.diasCorridos;
+  const sites: SiteDimensionado[] = e.sites.map((s) => {
+    const volumeBase = e.janela === "24x7" ? s.volumeDiurno : s.volumeDiurno + s.volumeNoturno;
+    const fte = volumeBase === 0 ? 0 : Math.ceil(volumeBase / e.capacidadeCampoMes);
+    return { ...s, volumeBase, fte, custo: fte * e.custoCampo8x5 };
+  });
+  const custoDiurno = sites.reduce((a, s) => a + s.custo, 0);
+  const volumeNoturnoTotal = e.sites.reduce((a, s) => a + s.volumeNoturno, 0);
+  const postosNoturnos = e.janela !== "24x7" || volumeNoturnoTotal === 0 ? 0 : Math.max(1, Math.ceil(volumeNoturnoTotal / capacidadeNoturnaPosto));
+  const custoNoturnoCompartilhado = postosNoturnos * 2 * e.custoCampo12x36 + postosNoturnos * 2 * e.custoCampo8x5;
+  return { sites, capacidadeNoturnaPosto, volumeNoturnoTotal, custoDiurno, postosNoturnos, fte12x36: postosNoturnos * 4, custoNoturnoCompartilhado, custoSites: custoDiurno + custoNoturnoCompartilhado };
+}
+
+/** Gates efetivos: Presencial zera o volume remoto e força presencial; Remoto desliga presencial. */
+export function normalizarGatesSd<G extends { modalidade: string; volumeDiurno: number; volumeNoturno: number; presencialAtivo: boolean }>(g: G): G {
+  if (g.modalidade === "Presencial") return { ...g, volumeDiurno: 0, volumeNoturno: 0, presencialAtivo: true };
+  if (g.modalidade === "Remoto") return { ...g, presencialAtivo: false };
+  return g;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { agentesMinimos, intensidadeTrafego } from "@/lib/serviceDesk/erlang";
 import { demandaRotinas, type RotinaCatalogo } from "@/lib/serviceDesk/rotinas";
 import { custoEndpoint } from "@/lib/serviceDesk/endpoint";
-import { custoPoolN2, custoPorVisita, capacidadeMensalFTE, capacidadesPosto24x7, comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, resolveRegime, type JanelaSd, type RegimeCusto } from "@/lib/serviceDesk/dimensionamento";
+import { custoPoolN2, custoPorVisita, capacidadeMensalFTE, capacidadesPosto24x7, comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, dimensionarSites, resolveRegime, type JanelaSd, type RegimeCusto } from "@/lib/serviceDesk/dimensionamento";
 
 // Valores de referência da planilha validada (Prompt SD2 §3–4). Não ajustar os esperados.
 const BASE = { diasUteis: 22, horasTurno: 8, horasNoturnas: 8, diasCorridos: 30, ocupacao: 0.75, ahtMinutos: 15, percPico: 0.25, tmeAlvoSegundos: 40, fatorPenalizacao: 1.3 };
@@ -37,9 +37,10 @@ describe("Capacidade e custo por posição", () => {
   });
   it("custos por posição e fixo", () => { cent(C12, 7901.096); cent(C8, 6158.096); cent(CN2, 7416.07139); cent(FIXO, 789.91477); });
   it("regime", () => {
-    expect(resolveRegime("Presencial", "Selbetti")).toBe("Dedicado");
-    expect(resolveRegime("Remoto", "Cliente sem integracao")).toBe("Semidedicado");
-    expect(resolveRegime("Remoto", "Cliente integrado")).toBe("Pool");
+    expect(resolveRegime("Presencial", "Selbetti", "Compartilhado")).toBe("Dedicado");
+    expect(resolveRegime("Remoto", "Cliente sem integracao", "Compartilhado")).toBe("Semidedicado");
+    expect(resolveRegime("Remoto", "Cliente integrado", "Compartilhado")).toBe("Pool");
+    expect(resolveRegime("Remoto", "Cliente integrado", "Dedicado")).toBe("Dedicado");
   });
 });
 
@@ -54,9 +55,10 @@ describe("Janela Comercial", () => {
     expect(Math.abs(r.fteCobrado - fte)).toBeLessThan(1e-6);
     cent(r.custoN1, n1); cent(r.custoTotal, total); cent(r.preco, preco);
   });
-  it("Dedicado: N1 zero, custo no site", () => {
-    const r = caso("Dedicado", "Comercial", 300, 0, 23038.12894 - FIXO);
-    expect(r.custoN1).toBe(0); cent(r.custoTotal, 23038.12894); cent(r.preco, 40610.133862);
+  it("Dedicado: N1 integral, com piso do Erlang", () => {
+    const r = caso("Dedicado", "Comercial", 300);
+    expect(Math.abs(r.fteCobrado - 3)).toBeLessThan(1e-6);
+    cent(r.custoN1, 18474.288); cent(r.custoTotal, 19264.20277); cent(r.preco, 33957.699224);
   });
 });
 
@@ -115,4 +117,40 @@ describe("SD4 — blocos remotos", () => {
   });
   it.each([[50, 0, 500], [100, 0, 1000], [300, 0, 2600], [1200, 0, 7592], [0, 500, 0], [10, 500, 500]])("custoEndpoint %d ativos, piso %d", (a, piso, esp) => cent(custoEndpoint(a, FAIXAS, piso), esp));
   it("custoPorVisita", () => cent(VISITA, 487.094154));
+});
+
+// SD5 — sites presenciais (Prompt SD5 §8). Não ajustar os esperados.
+describe("SD5 — sites presenciais", () => {
+  const CAMPO8 = pos(3221.73, 0), CAMPO12 = pos(3221.73, 0.4), CAP_CAMPO = 100;
+  const SITES = (janela: JanelaSd, lst: [number, number][], ativo = true) =>
+    dimensionarSites({ presencialAtivo: ativo, janela, sites: lst.map(([d, n], i) => ({ nome: `S${i}`, volumeDiurno: d, volumeNoturno: n })),
+      capacidadeCampoMes: CAP_CAMPO, diasUteis: 22, horasTurno: 8, horasNoturnas: 8, diasCorridos: 30, custoCampo8x5: CAMPO8, custoCampo12x36: CAMPO12 });
+  const S4: [number, number][] = [[80, 20], [150, 30]];
+  it("constantes de campo", () => { cent(CAMPO8, 7416.07139); cent(CAMPO12, 9662.261546); });
+  it.each([
+    ["S1", "Comercial", [[80, 0]], true, [1], 7416.07139, 0, 0, 7416.07139],
+    ["S2", "Comercial", [[80, 40]], true, [2], 14832.14278, 0, 0, 14832.14278],
+    ["S3", "Estendida", [[80, 40]], true, [2], 14832.14278, 0, 0, 14832.14278],
+    ["S4", "24x7", S4, true, [1, 2], 22248.21417, 1, 34156.665872, 56404.880042],
+    ["S5", "24x7", [[200, 300]], true, [2], 14832.14278, 3, 102469.997616, 117302.140396],
+    ["S6", "24x7", [[0, 60]], true, [0], 0, 1, 34156.665872, 34156.665872],
+    ["S7", "24x7", S4, false, [], 0, 0, 0, 0],
+  ] as const)("%s", (_n, janela, lst, ativo, ftes, diurno, postos, noturno, total) => {
+    const r = SITES(janela, lst as unknown as [number, number][], ativo);
+    expect(r.sites.map((s) => s.fte)).toEqual(ftes);
+    cent(r.custoDiurno, diurno); expect(r.postosNoturnos).toBe(postos); cent(r.custoNoturnoCompartilhado, noturno); cent(r.custoSites, total);
+  });
+  it("capacidade noturna por posto de campo", () => fr(SITES("24x7", [[0, 1]]).capacidadeNoturnaPosto, 136.363636));
+  it("headcount 12x36 do pool é postos × 4", () => fr(SITES("24x7", [[200, 300]]).fte12x36, 12));
+
+  const SITES_S4 = SITES("24x7", S4).custoSites;
+  it.each([
+    ["D1 Presencial puro", "Comercial", 0, 0, SITES_S4, 0, 57194.794812, 100819.310438],
+    ["D2 Híbrido", "Comercial", 300, 0, SITES_S4, 18474.288, 75669.082812, 133384.598646],
+    ["D3 Remoto dedicado", "Comercial", 300, 0, 0, 18474.288, 19264.20277, 33957.699224],
+    ["D4 Híbrido 24x7", "24x7", 500, 600, SITES_S4, 56236.768, 113431.562812, 199949.872751],
+  ] as const)("%s", (_n, janela, d, n, sites, n1, total, preco) => {
+    const r = caso("Dedicado", janela, d, n, sites);
+    cent(r.custoN1, n1); cent(r.custoTotal, total); cent(r.preco, preco);
+  });
 });

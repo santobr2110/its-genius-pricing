@@ -5,7 +5,7 @@ import { taxPorProdutoFactory } from "@/lib/pricing/taxRates";
 import { comissaoFromRent } from "@/lib/comissaoRentabilidade";
 import { parseComissao } from "@/lib/treinamento/calc";
 import type { CascataPercs } from "@/lib/pricing/cascata";
-import { comporPreco, custoFixoContrato, custoPoolN2, custoPorPosicao, custoPorVisita, dimensionarN1, resolveRegime } from "@/lib/serviceDesk/dimensionamento";
+import { comporPreco, custoFixoContrato, custoPoolN2, custoPorPosicao, custoPorVisita, dimensionarN1, dimensionarSites, normalizarGatesSd, resolveRegime, type ResultadoSites } from "@/lib/serviceDesk/dimensionamento";
 import { demandaRotinas } from "@/lib/serviceDesk/rotinas";
 import { custoEndpoint, validarFaixasEndpoint, type FaixaEndpoint } from "@/lib/serviceDesk/endpoint";
 import { useSdState } from "./useSdState";
@@ -44,7 +44,7 @@ export function resolverParamsSd(params: Record<string, unknown>, perfis: SdPerf
     ocupacao: n("operacao.ocupacao"), ahtMinutos: n("operacao.ahtMinutos"), tmeAlvoSegundos: n("sla.tmeAlvoSegundos"),
     percPico: { Varejo: n("sla.picoVarejo"), Industria: n("sla.picoIndustria"), Servicos: n("sla.picoServicos") } as Record<string, number>,
     posN1: grupoPos("n1"), posN2: grupoPos("n2"), posCampo: grupoPos("campo"), capacidadeN2: n("n2.capacidadeChamadosMes"),
-    salarioCampo: sal("Campo"), visitaTranslado: n("campo.visitaTransladoRS"), visitaDuracaoHoras: n("campo.visitaDuracaoHoras"),
+    salarioCampo: sal("Campo"), adicionalNoturnoCampo: n("campo.adicionalNoturno"), capacidadeCampo: n("campo.capacidadeChamadosMes"), visitaTranslado: n("campo.visitaTransladoRS"), visitaDuracaoHoras: n("campo.visitaDuracaoHoras"),
     faixas: faixasEndpoint(params["endpoint.faixas"]), pisoEndpoint: n("endpoint.pisoMensal"), fieldExigeSite: bool(params, "rotinas.fieldExigeSitePresencial"),
     salarioN1: sal("N1"), salarioN2: sal("N2"), adicionalNoturno: n("n1.adicionalNoturno"), fatorPenalizacao: n("operacao.fatorPenalizacaoSemidedicado"),
     horasGestao: n("contrato.horasGestao"), horasRelatorio: n("contrato.horasRelatorio"), licencaItsm: n("contrato.licencaItsm"), pisoComercial: n("contrato.pisoComercial"),
@@ -54,19 +54,20 @@ export function resolverParamsSd(params: Record<string, unknown>, perfis: SdPerf
 
 /** Resultado do Smart Service Desk pelo motor puro de lib/serviceDesk. */
 export function useSdResultado() {
-  const { gates, config } = useSdState();
+  const { gates: gatesBrutos, sites: sitesQuote, config } = useSdState();
+  const gates = normalizarGatesSd(gatesBrutos);
   const tax = useTaxCodes();
   const central = useParametrosFinanceiros();
   const { cfg } = useCfgSd();
   const sp = useSdParamsCalculo();
   return useMemo(() => {
-    const vazio = (erro: string | null) => ({ custoTotal: 0, precoVenda: 0, margem: config.rentabilidadePerc, blocos: [] as BlocoCusto[], erro });
+    const vazio = (erro: string | null) => ({ custoTotal: 0, precoVenda: 0, margem: config.rentabilidadePerc, blocos: [] as BlocoCusto[], erro, sites: null as ResultadoSites | null, rotinasExcluidas: [] as string[] });
     if (sp.loading) return vazio(null);
     if (sp.erro) return vazio(sp.erro.message);
     let P: ReturnType<typeof resolverParamsSd>;
     try { P = resolverParamsSd(sp.params, sp.perfis); } catch (e) { return vazio((e as Error).message); }
     const pos = (salarioBase: number, adicionalNoturno: number, g: "posN1" | "posN2" | "posCampo") => custoPorPosicao({ salarioBase, adicionalNoturno, ...P[g] });
-    const regime = resolveRegime(gates.modalidade, gates.itsm);
+    const regime = resolveRegime(gates.modalidade, gates.itsm, gates.exclusividade);
     const n1 = dimensionarN1({
       ...P, regime, janela: gates.janela, volDiurno: gates.volumeDiurno, volNoturno: gates.volumeNoturno,
       percPico: P.percPico[gates.tipoOperacao] ?? P.percPico.Servicos,
@@ -75,8 +76,16 @@ export function useSdResultado() {
     const custoPosN2 = pos(P.salarioN2, 0, "posN2");
     const custoPorChamadoN2 = custoPosN2 / P.capacidadeN2;
     const rot = demandaRotinas(sp.rotinas, { rotinasAtivo: gates.rotinasAtivo, sitePresencialAtivo: gates.presencialAtivo, fieldExigeSite: P.fieldExigeSite });
-    // Escalonamento incide sobre o volume inteiro (diurno + noturno), mesmo em janela Comercial.
-    const poolN2 = custoPoolN2({ volumeTotal: gates.volumeDiurno + gates.volumeNoturno, percEscalonamento: gates.percEscalonamentoN2, rotinasBaseChamadosEquiv: rot.base, custoPorChamadoN2 });
+    const st = dimensionarSites({
+      presencialAtivo: gates.presencialAtivo, janela: gates.janela, sites: sitesQuote, capacidadeCampoMes: P.capacidadeCampo,
+      diasUteis: P.diasUteis, horasTurno: P.horasTurno, horasNoturnas: P.horasNoturnas, diasCorridos: P.diasCorridos,
+      custoCampo8x5: pos(P.salarioCampo, 0, "posCampo"), custoCampo12x36: pos(P.salarioCampo, P.adicionalNoturnoCampo, "posCampo"),
+    });
+    const rotinasExcluidas = P.fieldExigeSite && !gates.presencialAtivo && gates.rotinasAtivo
+      ? sp.rotinas.filter((r) => r.ativa && !r.automatizada && r.execucao === "field").map((r) => r.nome) : [];
+    // Escalonamento incide sobre o volume inteiro (diurno + noturno) remoto mais o volume dos sites.
+    const volumeSites = gates.presencialAtivo ? sitesQuote.reduce((a, s) => a + s.volumeDiurno + s.volumeNoturno, 0) : 0;
+    const poolN2 = custoPoolN2({ volumeTotal: gates.volumeDiurno + gates.volumeNoturno + volumeSites, percEscalonamento: gates.percEscalonamentoN2, rotinasBaseChamadosEquiv: rot.base, custoPorChamadoN2 });
     const avancado = rot.avancado * custoPorChamadoN2;
     const endpoint = custoEndpoint(gates.volumeEndpoints, P.faixas, P.pisoEndpoint);
     const visitas = gates.visitasMes * custoPorVisita({ custoPosicaoPresencial8x5: pos(P.salarioCampo, 0, "posCampo"), diasUteis: P.diasUteis, horasTurno: P.horasTurno, duracaoHoras: P.visitaDuracaoHoras, translado: P.visitaTranslado });
@@ -87,15 +96,17 @@ export function useSdResultado() {
       ? { pis: t.pisPerc, cofins: t.cofinsPerc, iss: t.issPerc, comissao: parseComissao(cfg.comissaoRegra) ?? comissaoFromRent(config.rentabilidadePerc, central.comissaoTiers),
           irpjCsll: central.irpjCsllPerc, encFinanc: config.encFinancPerc, lucro: config.rentabilidadePerc }
       : { pis: 0, cofins: 0, iss: 0, comissao: 0, irpjCsll: 0, encFinanc: 0, lucro: P.sigmaSemProdutoFiscal };
-    const c = comporPreco({ custoN1: n1.custoN1, custoN2Rateio: poolN2.custo, rotinasAvancado: avancado, custoSites: 0, custoEndpoint: endpoint, custoVisitas: visitas, custoFixoContrato: fixo, percs, pisoComercial: P.pisoComercial });
+    const c = comporPreco({ custoN1: n1.custoN1, custoN2Rateio: poolN2.custo, rotinasAvancado: avancado, custoSites: st.custoSites, custoEndpoint: endpoint, custoVisitas: visitas, custoFixoContrato: fixo, percs, pisoComercial: P.pisoComercial });
     const blocos: BlocoCusto[] = [
       { id: "n1", label: `Equipe N1 (${regime})`, custo: n1.custoN1 },
+      { id: "sitesDiurno", label: `Sites presenciais 8x5 (${st.sites.filter((x) => x.fte > 0).length} site(s))`, custo: st.custoDiurno },
+      { id: "sitesNoturno", label: `Pool noturno compartilhado (${st.postosNoturnos} posto(s) 12x36)`, custo: st.custoNoturnoCompartilhado },
       { id: "n2", label: "Escalonamento N2 e rotinas Base", custo: poolN2.custo },
       { id: "avancado", label: "Rotinas preventivas — pacote Avançado", custo: avancado },
       { id: "endpoint", label: "Ferramenta de endpoint", custo: endpoint },
       { id: "visitas", label: "Visitas presenciais agendadas", custo: visitas },
       { id: "fixo", label: "Custo fixo de contrato", custo: fixo },
     ].filter((b) => b.custo !== 0);
-    return { custoTotal: c.custoTotal, precoVenda: c.preco, margem: config.rentabilidadePerc, blocos, erro: null as string | null };
-  }, [gates, config, tax.codes, tax.rates, central.comissaoTiers, central.irpjCsllPerc, cfg, sp]);
+    return { custoTotal: c.custoTotal, precoVenda: c.preco, margem: config.rentabilidadePerc, blocos, erro: null as string | null, sites: st as ResultadoSites | null, rotinasExcluidas };
+  }, [gatesBrutos, sitesQuote, config, tax.codes, tax.rates, central.comissaoTiers, central.irpjCsllPerc, cfg, sp]);
 }

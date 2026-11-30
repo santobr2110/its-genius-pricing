@@ -15,13 +15,15 @@ export interface GatesSd {
   volumeEndpoints: number;
   tipoOperacao: "Varejo" | "Industria" | "Servicos";
   visitasMes: number;
+  /** Só tem efeito em modalidade Remoto; presencial é dedicado por construção. */
+  exclusividade: "Compartilhado" | "Dedicado";
 }
 
 export const GATES_PADRAO: GatesSd = {
   modalidade: "Remoto", itsm: "Selbetti", janela: "Comercial",
   volumeDiurno: 0, volumeNoturno: 0, percEscalonamentoN2: 0,
   rotinasAtivo: false, presencialAtivo: false, volumeEndpoints: 0,
-  tipoOperacao: "Servicos", visitasMes: 0,
+  tipoOperacao: "Servicos", visitasMes: 0, exclusividade: "Compartilhado",
 };
 
 export interface SitePresencial { nome: string; volumeDiurno: number; volumeNoturno: number }

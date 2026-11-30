@@ -10,6 +10,8 @@ export function useSdParamsCalculo() {
     queryKey: ["sd_parametros_calculo"],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("sd_parametros_calculo");
+      // 42501 = sem acesso à oferta: estado vazio, sem quebrar a tela.
+      if (error?.code === "42501") return null;
       if (error) throw error;
       return data as unknown as { params: { key: string; tipo: string; value: unknown }[]; perfis: { papel: string; salario_base: number; padrao: boolean; ativo: boolean }[]; rotinas: { nome: string; pacote: string; chamados_equiv_mes: number; execucao: string; automatizada: boolean; ativa: boolean }[] };
     },
@@ -26,6 +28,7 @@ export function useSdParamsCalculo() {
       nome: r.nome, pacote: r.pacote === "Avancado" ? "Avancado" : "Base", chamadosEquivMes: Number(r.chamados_equiv_mes),
       execucao: r.execucao === "field" ? "field" : "remoto", automatizada: r.automatizada, ativa: r.ativa,
     }));
-    return { params, perfis, rotinas, loading: q.isLoading, erro: q.error as Error | null };
+    const semAcesso = q.data === null;
+    return { params, perfis, rotinas, loading: q.isLoading, erro: semAcesso ? new Error("Sem acesso ao Smart Service Desk") : (q.error as Error | null) };
   }, [q.data, q.isLoading, q.error]);
 }

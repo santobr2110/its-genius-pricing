@@ -75,3 +75,7 @@
 - [x] Redirecionar 11 endereços legado e 6 aliases; remover 14 arquivos aposentados, mantendo parser da importação e motores/testes históricos.
 - [x] INSS opcional nasce em 0% A CONFIRMAR; edição para 11%, leitura após recarga e restauração para 0 verificadas com sessão autenticada.
 - [x] 198 testes passaram; snapshots, testes Treinamento/Zabbix e permissions.ts intactos; rotas autenticadas verificadas, sem erros de execução ou compilação.
+# Smart Service Desk — SD5 Sites
+- [x] Regime Dedicado, exclusividade, motor de sites, tela Sites, custo no preço e alerta de rotinas; 47 testes.
+- [ ] Tela de Gates/Configurador ainda não existe (placeholder): exclusividade e travas de modalidade sem tela.
+- [ ] Ligar rotinas.fieldExigeSitePresencial depende da resposta do usuário.
