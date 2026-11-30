@@ -10,6 +10,13 @@ import { tecnologiasIncluidas } from "./calc";
 
 export type TaxPercs = { pisPerc: number; cofinsPerc: number; issPerc: number };
 
+/** Tecnologias do pacote: as do nível, filtradas pela seleção do vendedor; seleção vazia = todas do nível. */
+export function tecnologiasDaLinha(l: Pick<LinhaPacotePh, "nivelId" | "tecnologiaIds">, tecs: PhTecnologia[]): PhTecnologia[] {
+  const doNivel = tecnologiasIncluidas(l.nivelId, tecs);
+  const sel = doNivel.filter((t) => l.tecnologiaIds?.includes(t.id));
+  return sel.length ? sel : doNivel;
+}
+
 export interface LinhaPacotePh { id: string; nivelId: string; horas: number; tecnologiaIds: string[]; descontoPerc: number }
 export interface AtividadePh { id: string; fase: string; atividade: string; tecnologiaId: string; horas: number; observacao?: string }
 
@@ -47,7 +54,7 @@ export function montarEntradas(
     return linhas.map((l) => {
       const n = nv.get(l.nivelId);
       return { ...base, itemId: l.id, fase: null, rotulo: n ? `Pacote ${n.nome}` : "Nível não encontrado", nivelNome: n?.nome ?? "—",
-        tecnologias: tecnologiasIncluidas(l.nivelId, tecs).map((t) => t.nome),
+        tecnologias: tecnologiasDaLinha(l, tecs).map((t) => t.nome),
         horas: l.horas, custoHora: n ? Number(n.custo_hora) : 0, descontoPerc: l.descontoPerc, ausente: !n };
     });
   }

@@ -92,7 +92,7 @@ describe("Pacote de Horas — planilha e proposta", () => {
 });
 
 describe("tecnologias incluídas no pacote", () => {
-  it("vêm só do nível escolhido, ignorando seleção manual", async () => {
+  it("seleção restrita ao nível; vazia = todas do nível", async () => {
     const { montarEntradas } = await import("@/lib/pacoteHoras/carrinho");
     const niveis = [{ id: "L", ordem: 1, nome: "Light", custo_hora: 100 }, { id: "S", ordem: 2, nome: "Standard", custo_hora: 120 }] as any;
     const tecs = [{ id: "a", nome: "Windows", familia: "SO", nivel_id: "L", ativo: true, ordem: 1 },
@@ -100,5 +100,10 @@ describe("tecnologias incluídas no pacote", () => {
       { id: "c", nome: "Inativa", familia: "X", nivel_id: "S", ativo: false, ordem: 2 }] as any;
     const e = montarEntradas("pacote", [{ id: "1", nivelId: "S", horas: 10, tecnologiaIds: ["a"], descontoPerc: 0 }], [], niveis, tecs, { custoHoraGp: 0 } as any, 0, 20, () => null);
     expect(e[0].tecnologias).toEqual(["VMware"]);
+    const tecs2 = [...tecs, { id: "d", nome: "Oracle", familia: "BD", nivel_id: "S", ativo: true, ordem: 3 }];
+    const e2 = montarEntradas("pacote", [{ id: "1", nivelId: "S", horas: 10, tecnologiaIds: ["d"], descontoPerc: 0 }], [], niveis, tecs2, { custoHoraGp: 0 } as any, 0, 20, () => null);
+    expect(e2[0].tecnologias).toEqual(["Oracle"]);
+    const e3 = montarEntradas("pacote", [{ id: "1", nivelId: "S", horas: 10, tecnologiaIds: [], descontoPerc: 0 }], [], niveis, tecs2, { custoHoraGp: 0 } as any, 0, 20, () => null);
+    expect(e3[0].tecnologias).toEqual(["VMware", "Oracle"]);
   });
 });

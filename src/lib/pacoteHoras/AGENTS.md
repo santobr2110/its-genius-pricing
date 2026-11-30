@@ -6,4 +6,4 @@
 - Proposal: one pure `montarModeloPropostaPh` for preview/PDF/Word, frozen in payload.emissoes; `gerarPropostaPhDocx` dispatches by layoutVersao (1 = programmatic; future .docx template = new version).
 - Below `rentabilidade_piso_perc` the proposal needs an approved request (`podeEmitirPh`).
 - Consultancy template xlsx is styled via exceljs (lazy-loaded); the importer locates the "Fase" header row, so banner rows above it are allowed.
-- Package technologies are never chosen by the seller: they are exactly the active ph_tecnologias linked to the line's level (`tecnologiasIncluidas`); LinhaPacotePh.tecnologiaIds is legacy/ignored.
+- Package technologies = active ph_tecnologias of the line level, optionally narrowed by LinhaPacotePh.tecnologiaIds (`tecnologiasDaLinha`); empty selection or ids outside the level mean all of the level.
