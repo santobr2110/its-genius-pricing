@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, FilePlus2, MapPin, Save } from "lucide-react";
+import { Copy, FilePlus2, MapPin, Percent, Save, Tag, TrendingUp, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,10 @@ import { usePricingApproval } from "@/hooks/usePricingApproval";
 import { useSdCotacoes } from "@/hooks/useSdCotacoes";
 import { normalizarGatesSd } from "@/lib/serviceDesk/dimensionamento";
 import { AlertasSd } from "./AlertasSd";
-import { ResumoCards, useSdBase } from "./BlocosPreco";
+import { useSdBase } from "./BlocosPreco";
+import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
+import PrecoReformaInfo from "@/components/PrecoReformaInfo";
+import type { LucideIcon } from "lucide-react";
 import { COTACAO_SD_VAZIA, CONFIG_SD_PADRAO, GATES_PADRAO, SD_BASE, type CotacaoAtualSd, type GatesSd } from "./useSdState";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -42,7 +45,10 @@ function Sel<T extends string>({ value, onChange, opcoes, disabled, label }: { v
 }
 
 export default function SdConfigurador() {
-  const { st, r, sigma } = useSdBase();
+  const { st, r, sigma, b, produto } = useSdBase();
+  const pv = r.precoVenda;
+  const lucro = pv - pv * (b.pisPerc + b.cofinsPerc + b.issPerc + b.comissaoPerc + b.encFinancPerc + b.irpjCsllPerc) / 100 - r.custoTotal;
+  const parcelas = produto && pv > 0 && !r.erro ? [{ preco: pv, pisPerc: b.pisPerc, cofinsPerc: b.cofinsPerc, issPerc: b.issPerc }] : [];
   const { gates, setGates, sites, setSites, atual, setAtual, config, setConfig } = st;
   const { can } = useAuth();
   const cot = useSdCotacoes();
@@ -176,13 +182,28 @@ export default function SdConfigurador() {
           </div>
 
           <div className="space-y-3 lg:sticky lg:top-16 self-start">
-            <ResumoCards custo={r.custoTotal} sigma={sigma} pv={r.precoVenda} empilhado />
-            <Card>
-              <CardContent className="pt-4 space-y-2 text-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Composição do custo</p>
-                {r.blocos.length ? r.blocos.map((b) => <div key={b.id} className="flex justify-between gap-2 text-xs"><span>{b.label}</span><span className="tabular-nums">{brl(b.custo)}</span></div>)
-                  : <p className="text-xs text-muted-foreground">Sem custo calculado.</p>}
-                <p className="border-t pt-2 text-xs text-muted-foreground">Rentabilidade {pct2(r.margem)} · <Link to={`${SD_BASE}/financeiro/impostos`} className="text-primary hover:underline">Alterar condições</Link></p>
+            <Card className="border-2">
+              <CardContent className="pt-5 space-y-3 text-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Composição do valor total</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Mini icon={Wallet} l="Custo total" v={brl(r.custoTotal)} />
+                  <Mini icon={Tag} l="Preço de venda" v={brl(r.precoVenda)} />
+                  <Mini icon={Percent} l="Rentabilidade" v={pct2(r.margem)} />
+                  <Mini icon={TrendingUp} l="Lucro" v={brl(lucro)} />
+                </div>
+                <div className="space-y-1 text-xs">
+                  {r.blocos.length ? r.blocos.map((bl) => <LinhaR key={bl.id} l={bl.label} v={brl(bl.custo)} />)
+                    : <p className="text-muted-foreground">Sem custo calculado.</p>}
+                  <LinhaR l="Σ encargos sobre venda" v={pct2(sigma)} />
+                </div>
+                <div className="flex justify-between items-baseline border-t pt-3"><span className="font-semibold">Valor Total de Venda</span><span className="text-2xl font-bold tabular-nums">{brl(r.precoVenda)}</span></div>
+                {parcelas.length > 0 && <PrecoClienteDetalhado parcelas={parcelas} />}
+                {parcelas.length > 0 && <PrecoReformaInfo parcelas={parcelas} />}
+                <div className="rounded-md bg-muted/50 p-2 text-[11px] text-muted-foreground space-y-0.5">
+                  <p>Município {config.municipio} · rentabilidade alvo {pct2(r.margem)}</p>
+                  <p>Comissão {pct2(b.comissaoPerc)} · IR/CSLL {pct2(b.irpjCsllPerc)} · <Link to={`${SD_BASE}/financeiro/impostos`} className="text-primary hover:underline">Alterar condições</Link></p>
+                  {!produto && <p className="text-warning">Sem produto fiscal escolhido: impostos ainda não detalhados.</p>}
+                </div>
                 <Link to={`${SD_BASE}/financeiro`} className="text-xs text-primary hover:underline">Ver Resultado da Operação completo</Link>
                 {approval.requiresApproval && <ApprovalBadge approval={approval} canRequest={!!atual.id} disabledReason={!atual.id ? "Salve a cotação primeiro" : undefined} />}
               </CardContent>
@@ -192,4 +213,11 @@ export default function SdConfigurador() {
       </div>
     </TooltipProvider>
   );
+}
+
+function Mini({ icon: I, l, v }: { icon: LucideIcon; l: string; v: string }) {
+  return <div className="rounded-md border p-2"><p className="text-[11px] text-muted-foreground flex items-center gap-1"><I className="h-3 w-3" /> {l}</p><p className="font-semibold tabular-nums">{v}</p></div>;
+}
+function LinhaR({ l, v }: { l: string; v: string }) {
+  return <div className="flex justify-between gap-2"><span className="text-muted-foreground">{l}</span><span className="tabular-nums">{v}</span></div>;
 }
