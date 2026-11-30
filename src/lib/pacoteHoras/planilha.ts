@@ -5,7 +5,7 @@ import type { AtividadePh } from "./carrinho";
 
 export const COLUNAS = ["Fase", "Atividade/Escopo", "Tecnologia", "Horas", "Premissa/Observação"] as const;
 
-const AZUL = "FF0B2E59", AZUL2 = "FF1E5AA8", CLARO = "FFEAF1FB", ZEBRA = "FFF6F8FB", BORDA = "FFC9D3E3", BRANCO = "FFFFFFFF";
+const AZUL = "FF00754A", AZUL2 = "FF17392F", CLARO = "FFE6F1EC", ZEBRA = "FFF4F9F6", BORDA = "FFB9D6CA", LARANJA = "FFEF8943", BRANCO = "FFFFFFFF";
 const FONTE = "Segoe UI";
 const LINHAS_MODELO = 200;
 
@@ -66,7 +66,7 @@ export async function gerarPlanilhaPadrao(niveis: PhNivel[], tecs: PhTecnologia[
   tot.getCell(4).value = { formula: `SUM(D5:D${4 + LINHAS_MODELO})` };
   for (let c = 1; c <= 5; c++) {
     const cell = tot.getCell(c);
-    cell.fill = fill(CLARO); cell.border = { ...bordas, top: { style: "medium", color: { argb: AZUL } } };
+    cell.fill = fill(CLARO); cell.border = { ...bordas, top: { style: "medium", color: { argb: LARANJA } } };
     cell.font = { name: FONTE, size: 11, bold: true, color: { argb: AZUL } };
     cell.alignment = { vertical: "middle", horizontal: c === 1 ? "right" : "center" };
   }
@@ -88,7 +88,7 @@ export async function gerarPlanilhaPadrao(niveis: PhNivel[], tecs: PhTecnologia[
   await tc.protect("", { autoFilter: true, sort: true, selectLockedCells: true });
 
   // Instruções
-  const ins = wb.addWorksheet("Instruções", { views: [{ showGridLines: false }], properties: { tabColor: { argb: "FF7A869A" } } });
+  const ins = wb.addWorksheet("Instruções", { views: [{ showGridLines: false }], properties: { tabColor: { argb: LARANJA } } });
   ins.columns = [{ width: 6 }, { width: 96 }];
   banner(ins, "B", "Como preencher", "Siga os passos abaixo antes de importar.");
   ["Preencha a aba Atividades, uma atividade por linha (até " + LINHAS_MODELO + " linhas).",
