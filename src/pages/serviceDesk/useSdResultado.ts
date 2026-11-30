@@ -53,8 +53,10 @@ export function resolverParamsSd(params: Record<string, unknown>, perfis: SdPerf
 }
 
 /** Resultado do Smart Service Desk pelo motor puro de lib/serviceDesk. */
-export function useSdResultado() {
-  const { gates: gatesBrutos, sites: sitesQuote, config } = useSdState();
+/** Passe o state do chamador quando ele também edita, para cálculo e tela lerem a mesma instância. */
+export function useSdResultado(estado?: Pick<ReturnType<typeof useSdState>, "gates" | "sites" | "config">) {
+  const proprio = useSdState();
+  const { gates: gatesBrutos, sites: sitesQuote, config } = estado ?? proprio;
   const gates = normalizarGatesSd(gatesBrutos);
   const tax = useTaxCodes();
   const central = useParametrosFinanceiros();

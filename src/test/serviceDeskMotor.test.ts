@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { agentesMinimos, intensidadeTrafego } from "@/lib/serviceDesk/erlang";
 import { demandaRotinas, type RotinaCatalogo } from "@/lib/serviceDesk/rotinas";
 import { custoEndpoint } from "@/lib/serviceDesk/endpoint";
-import { custoPoolN2, custoPorVisita, capacidadeMensalFTE, capacidadesPosto24x7, comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, dimensionarSites, resolveRegime, type JanelaSd, type RegimeCusto } from "@/lib/serviceDesk/dimensionamento";
+import { custoPoolN2, custoPorVisita, capacidadeMensalFTE, capacidadesPosto24x7, comporPreco, custoFixoContrato, custoPorPosicao, dimensionarN1, dimensionarSites, gatesDescartadosSd, normalizarGatesSd, resolveRegime, type JanelaSd, type RegimeCusto } from "@/lib/serviceDesk/dimensionamento";
 
 // Valores de referência da planilha validada (Prompt SD2 §3–4). Não ajustar os esperados.
 const BASE = { diasUteis: 22, horasTurno: 8, horasNoturnas: 8, diasCorridos: 30, ocupacao: 0.75, ahtMinutos: 15, percPico: 0.25, tmeAlvoSegundos: 40, fatorPenalizacao: 1.3 };
@@ -152,5 +152,25 @@ describe("SD5 — sites presenciais", () => {
   ] as const)("%s", (_n, janela, d, n, sites, n1, total, preco) => {
     const r = caso("Dedicado", janela, d, n, sites);
     cent(r.custoN1, n1); cent(r.custoTotal, total); cent(r.preco, preco);
+  });
+});
+
+describe("SD7 — normalização dos gates", () => {
+  const g = { modalidade: "Remoto", volumeDiurno: 300, volumeNoturno: 50, presencialAtivo: true };
+  it("Remoto desliga presencial e preserva volume", () => {
+    const n = normalizarGatesSd(g);
+    expect(n.presencialAtivo).toBe(false); expect(n.volumeDiurno).toBe(300); expect(n.volumeNoturno).toBe(50);
+  });
+  it("Presencial zera volume remoto e força presencial", () => {
+    const n = normalizarGatesSd({ ...g, modalidade: "Presencial", presencialAtivo: false });
+    expect(n.volumeDiurno).toBe(0); expect(n.volumeNoturno).toBe(0); expect(n.presencialAtivo).toBe(true);
+  });
+  it("Hibrido não altera nada", () => {
+    const h = { ...g, modalidade: "Hibrido" };
+    expect(normalizarGatesSd(h)).toEqual(h);
+  });
+  it("gatesDescartadosSd relata o volume fora do preço", () => {
+    const d = gatesDescartadosSd({ ...g, modalidade: "Presencial" });
+    expect(d.volumeRemotoDescartado).toBe(350);
   });
 });

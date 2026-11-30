@@ -139,3 +139,12 @@ export function normalizarGatesSd<G extends { modalidade: string; volumeDiurno: 
   if (g.modalidade === "Remoto") return { ...g, presencialAtivo: false };
   return g;
 }
+
+/** O que normalizarGatesSd descarta do state bruto — a tela mostra sem reimplementar a regra. */
+export function gatesDescartadosSd<G extends { modalidade: string; volumeDiurno: number; volumeNoturno: number; presencialAtivo: boolean }>(g: G) {
+  const n = normalizarGatesSd(g);
+  return {
+    volumeRemotoDescartado: (g.volumeDiurno + g.volumeNoturno) - (n.volumeDiurno + n.volumeNoturno),
+    presencialForcado: n.presencialAtivo !== g.presencialAtivo ? n.presencialAtivo : null,
+  };
+}

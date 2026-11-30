@@ -77,7 +77,9 @@
 - [x] 198 testes passaram; snapshots, testes Treinamento/Zabbix e permissions.ts intactos; rotas autenticadas verificadas, sem erros de execução ou compilação.
 # Smart Service Desk — SD5 Sites
 - [x] Regime Dedicado, exclusividade, motor de sites, tela Sites, custo no preço e alerta de rotinas; 47 testes.
-- [ ] Tela de Gates/Configurador ainda não existe (placeholder): exclusividade e travas de modalidade sem tela.
+- [x] Tela de Gates entregue no SD7.
 - [x] Usuário decidiu manter rotinas.fieldExigeSitePresencial desligado (a confirmar).
 - [x] SD6: janela Comercial não custeia madrugada nos sites; alerta de madrugada descoberta.
 - [ ] Alerta madrugadaDescoberta sem teste automatizado: o projeto não tem utilitário de teste de hook.
+- [x] SD7: Configurador com gates, travas de modalidade, alertas, painel de preço, salvar/salvar como nova/nova e aprovação.
+- [ ] Resumo e Proposta do Smart Service Desk seguem em construção (SD8).
