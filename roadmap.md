@@ -83,7 +83,7 @@
 - [ ] Alerta madrugadaDescoberta sem teste automatizado: o projeto não tem utilitário de teste de hook.
 - [x] SD7: Configurador com gates, travas de modalidade, alertas, painel de preço, salvar/salvar como nova/nova e aprovação.
 - [x] SD8: congelamento da cotação e tela de Resumo.
-- [ ] Proposta do Smart Service Desk (SD9): aguarda decisão de formato (Word ou PowerPoint) e o template.
+- [ ] Proposta do Smart Service Desk (SD9): adiada pelo usuário (não montar ainda); formato e template a definir.
 
 # Smart Service Desk — SD10 Painel operacional
 - [x] Criar derivações puras de saturação e composição do time, com testes dos cenários A/B/C e bordas.
