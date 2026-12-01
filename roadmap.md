@@ -80,7 +80,7 @@
 - [x] Tela de Gates entregue no SD7.
 - [x] Usuário decidiu manter rotinas.fieldExigeSitePresencial desligado (a confirmar).
 - [x] SD6: janela Comercial não custeia madrugada nos sites; alerta de madrugada descoberta.
-- [ ] Alerta madrugadaDescoberta sem teste automatizado: o projeto não tem utilitário de teste de hook.
+- [x] Alerta madrugadaDescoberta coberto por teste (calcularSd, serviceDeskSaturacao.test.ts).
 - [x] SD7: Configurador com gates, travas de modalidade, alertas, painel de preço, salvar/salvar como nova/nova e aprovação.
 - [x] SD8: congelamento da cotação e tela de Resumo.
 - [ ] Proposta do Smart Service Desk (SD9): adiada pelo usuário (não montar ainda); formato e template a definir.

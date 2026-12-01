@@ -85,3 +85,15 @@ describe("SD10 — saturação e composição informativas", () => {
     expect(p.chamadosMes).toBe(1100); expect(p.time.pessoasCampo).toBe(0);
   });
 });
+describe("SD6 — alerta de madrugada descoberta", () => {
+  it("Comercial soma o noturno remoto e o dos sites", () => {
+    expect(calcularSd({ ...a, gates: { ...a.gates, janela: "Comercial" } }).madrugadaDescoberta).toBe(650);
+  });
+  it("24x7 e Estendida não alertam", () => {
+    expect(calcularSd(a).madrugadaDescoberta).toBe(0);
+    expect(calcularSd({ ...a, gates: { ...a.gates, janela: "Estendida" } }).madrugadaDescoberta).toBe(0);
+  });
+  it("Comercial sem volume noturno não alerta", () => {
+    expect(calcularSd({ ...base, gates: { ...base.gates, janela: "Comercial", volumeNoturno: 0 } }).madrugadaDescoberta).toBe(0);
+  });
+});
