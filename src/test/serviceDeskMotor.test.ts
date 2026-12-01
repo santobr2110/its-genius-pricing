@@ -1,3 +1,4 @@
+import { saturacaoPoolNoturno } from "@/lib/serviceDesk/saturacao";
 import { describe, expect, it } from "vitest";
 import { agentesMinimos, intensidadeTrafego } from "@/lib/serviceDesk/erlang";
 import { demandaRotinas, type RotinaCatalogo } from "@/lib/serviceDesk/rotinas";
@@ -131,24 +132,40 @@ describe("SD5 — sites presenciais", () => {
     ["S1", "Comercial", [[80, 0]], true, [1], 7416.07139, 0, 0, 7416.07139],
     ["S2", "Comercial", [[80, 40]], true, [1], 7416.07139, 0, 0, 7416.07139],
     ["S3", "Estendida", [[80, 40]], true, [2], 14832.14278, 0, 0, 14832.14278],
-    ["S4", "24x7", S4, true, [1, 2], 22248.21417, 1, 34156.665872, 56404.880042],
-    ["S5", "24x7", [[200, 300]], true, [2], 14832.14278, 3, 102469.997616, 117302.140396],
+    ["S4", "24x7", S4, true, [0, 0], 0, 1, 34156.665872, 34156.665872],
+    ["S5", "24x7", [[200, 300]], true, [0], 0, 3, 102469.997616, 102469.997616],
     ["S6", "24x7", [[0, 60]], true, [0], 0, 1, 34156.665872, 34156.665872],
     ["S7", "24x7", S4, false, [], 0, 0, 0, 0],
+    ["S8", "24x7", [[600, 50]], true, [4], 29664.28556, 1, 34156.665872, 63820.951432],
+    ["S9", "24x7", [[500, 40], [200, 10]], true, [4, 2], 44496.42834, 1, 34156.665872, 78653.094212],
   ] as const)("%s", (_n, janela, lst, ativo, ftes, diurno, postos, noturno, total) => {
     const r = SITES(janela, lst as unknown as [number, number][], ativo);
     expect(r.sites.map((s) => s.fte)).toEqual(ftes);
     cent(r.custoDiurno, diurno); expect(r.postosNoturnos).toBe(postos); cent(r.custoNoturnoCompartilhado, noturno); cent(r.custoSites, total);
+  });
+  it("S8/S9 bases após o crédito", () => {
+    fr(SITES("24x7", [[600, 50]]).sites[0].volumeBase, 327.272727);
+    const s9 = SITES("24x7", [[500, 40], [200, 10]]).sites; fr(s9[0].volumeBase, 305.194805); fr(s9[1].volumeBase, 122.077922);
+  });
+  it("capacidade diurna por posto de campo", () => fr(SITES("24x7", [[0, 1]]).capacidadeDiurnaPosto, 272.727273));
+  it.each([
+    ["S4", S4, 0.684444], ["S5", [[200, 300]], 0.407407], ["S6", [[0, 60]], 0.146667], ["S8", [[600, 50]], 0.788889], ["S9", [[500, 40], [200, 10]], 0.788889],
+  ] as const)("saturação do pool %s", (_n, lst, v) => fr(saturacaoPoolNoturno(SITES("24x7", lst as unknown as [number, number][]))!, v));
+  it.each([
+    [[[100, 100], [5, 0], [900, 20]]], [[[1, 300], [2000, 1]]], [[[50, 10], [60, 10], [70, 10], [3000, 400]]], [[[100, 100]]],
+  ] as const)("rateio: um site zera só se todos zerarem %#", (lst) => {
+    const z = SITES("24x7", lst as unknown as [number, number][]).sites.map((s) => s.volumeBase === 0);
+    if (z.some(Boolean)) expect(z.every(Boolean)).toBe(true);
   });
   it("capacidade noturna por posto de campo", () => fr(SITES("24x7", [[0, 1]]).capacidadeNoturnaPosto, 136.363636));
   it("headcount 12x36 do pool é postos × 4", () => fr(SITES("24x7", [[200, 300]]).fte12x36, 12));
 
   const SITES_S4 = SITES("24x7", S4).custoSites;
   it.each([
-    ["D1 Presencial puro", "Comercial", 0, 0, SITES_S4, 0, 57194.794812, 100819.310438],
-    ["D2 Híbrido", "Comercial", 300, 0, SITES_S4, 18474.288, 75669.082812, 133384.598646],
+    ["D1 Presencial puro", "Comercial", 0, 0, SITES_S4, 0, 34946.580642, 61601.587593],
+    ["D2 Híbrido", "Comercial", 300, 0, SITES_S4, 18474.288, 53420.868642, 94166.875801],
     ["D3 Remoto dedicado", "Comercial", 300, 0, 0, 18474.288, 19264.20277, 33957.699224],
-    ["D4 Híbrido 24x7", "24x7", 500, 600, SITES_S4, 56236.768, 113431.562812, 199949.872751],
+    ["D4 Híbrido 24x7", "24x7", 500, 600, SITES_S4, 56236.768, 91183.348642, 160732.149906],
   ] as const)("%s", (_n, janela, d, n, sites, n1, total, preco) => {
     const r = caso("Dedicado", janela, d, n, sites);
     cent(r.custoN1, n1); cent(r.custoTotal, total); cent(r.preco, preco);

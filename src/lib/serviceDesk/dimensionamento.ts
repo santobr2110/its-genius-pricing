@@ -107,30 +107,37 @@ export interface EntradaSites {
   capacidadeCampoMes: number; diasUteis: number; horasTurno: number; horasNoturnas: number; diasCorridos: number;
   custoCampo8x5: number; custoCampo12x36: number;
 }
-export interface SiteDimensionado extends SiteEntrada { volumeBase: number; fte: number; custo: number }
+export interface SiteDimensionado extends SiteEntrada { credito: number; volumeBase: number; fte: number; custo: number }
 export interface ResultadoSites {
-  sites: SiteDimensionado[]; capacidadeNoturnaPosto: number; volumeNoturnoTotal: number; custoDiurno: number;
+  sites: SiteDimensionado[]; capacidadeNoturnaPosto: number; capacidadeDiurnaPosto: number; creditoDiurnoPool: number;
+  volumeNoturnoTotal: number; custoDiurno: number;
   postosNoturnos: number; fte12x36: number; custoNoturnoCompartilhado: number; custoSites: number;
 }
 
-/** Base do site por janela: Comercial e 24x7 → só o diurno; Estendida → diurno + noturno. Em 24x7 a madrugada vai para um pool 12x36 único e compartilhado; em Comercial ela não é coberta nem custeada (ver alerta madrugadaDescoberta). */
+/** Base do site por janela: Comercial e 24x7 → só o diurno; Estendida → diurno + noturno. Em 24x7 a madrugada vai para um pool 12x36 único e compartilhado, cuja rotação diurna é creditada aos sites, rateada pelo volume diurno (SD12); em Comercial a madrugada não é coberta nem custeada (ver alerta madrugadaDescoberta). Sem lógica de transbordo: o rateio proporcional garante que um site só zera se todos zerarem. */
 export function dimensionarSites(e: EntradaSites): ResultadoSites {
-  const vazio: ResultadoSites = { sites: [], capacidadeNoturnaPosto: 0, volumeNoturnoTotal: 0, custoDiurno: 0, postosNoturnos: 0, fte12x36: 0, custoNoturnoCompartilhado: 0, custoSites: 0 };
+  const vazio: ResultadoSites = { sites: [], capacidadeNoturnaPosto: 0, capacidadeDiurnaPosto: 0, creditoDiurnoPool: 0, volumeNoturnoTotal: 0, custoDiurno: 0, postosNoturnos: 0, fte12x36: 0, custoNoturnoCompartilhado: 0, custoSites: 0 };
   if (!e.presencialAtivo) return vazio;
   const chamadosPorHora = e.capacidadeCampoMes / (e.diasUteis * e.horasTurno);
   const capacidadeNoturnaPosto = chamadosPorHora * e.horasNoturnas * e.diasCorridos;
-  const sites: SiteDimensionado[] = e.sites.map((s) => {
-    // Estendida é a única janela em que o 8x5 do site absorve a madrugada.
-    // Comercial não vende madrugada (alerta separado); 24x7 cobre pelo pool 12x36 compartilhado.
-    const volumeBase = e.janela === "Estendida" ? s.volumeDiurno + s.volumeNoturno : s.volumeDiurno;
-    const fte = volumeBase === 0 ? 0 : Math.ceil(volumeBase / e.capacidadeCampoMes);
-    return { ...s, volumeBase, fte, custo: fte * e.custoCampo8x5 };
-  });
-  const custoDiurno = sites.reduce((a, s) => a + s.custo, 0);
+  const capacidadeDiurnaPosto = chamadosPorHora * (24 - e.horasNoturnas) * e.diasCorridos;
+  // 1. O pool noturno vem primeiro: o crédito diurno depende dele.
   const volumeNoturnoTotal = e.sites.reduce((a, s) => a + s.volumeNoturno, 0);
   const postosNoturnos = e.janela !== "24x7" || volumeNoturnoTotal === 0 ? 0 : Math.max(1, Math.ceil(volumeNoturnoTotal / capacidadeNoturnaPosto));
+  // 2. Capacidade diurna que a rotação 12x36 já entrega — paga, logo creditada.
+  const creditoDiurnoPool = postosNoturnos * capacidadeDiurnaPosto;
+  const volumeDiurnoTotal = e.sites.reduce((a, s) => a + s.volumeDiurno, 0);
+  // 3. Cada site abate sua fatia do crédito, rateada pelo volume diurno.
+  const sites: SiteDimensionado[] = e.sites.map((s) => {
+    const bruta = e.janela === "Estendida" ? s.volumeDiurno + s.volumeNoturno : s.volumeDiurno;
+    const credito = volumeDiurnoTotal === 0 ? 0 : creditoDiurnoPool * (s.volumeDiurno / volumeDiurnoTotal);
+    const volumeBase = Math.max(0, bruta - credito);
+    const fte = volumeBase === 0 ? 0 : Math.ceil(volumeBase / e.capacidadeCampoMes);
+    return { ...s, credito, volumeBase, fte, custo: fte * e.custoCampo8x5 };
+  });
+  const custoDiurno = sites.reduce((a, s) => a + s.custo, 0);
   const custoNoturnoCompartilhado = postosNoturnos * 2 * e.custoCampo12x36 + postosNoturnos * 2 * e.custoCampo8x5;
-  return { sites, capacidadeNoturnaPosto, volumeNoturnoTotal, custoDiurno, postosNoturnos, fte12x36: postosNoturnos * 4, custoNoturnoCompartilhado, custoSites: custoDiurno + custoNoturnoCompartilhado };
+  return { sites, capacidadeNoturnaPosto, capacidadeDiurnaPosto, creditoDiurnoPool, volumeNoturnoTotal, custoDiurno, postosNoturnos, fte12x36: postosNoturnos * 4, custoNoturnoCompartilhado, custoSites: custoDiurno + custoNoturnoCompartilhado };
 }
 
 /** Gates efetivos: Presencial zera o volume remoto e força presencial; Remoto desliga presencial. */

@@ -33,16 +33,17 @@ describe("SD10 — saturação e composição informativas", () => {
   it("A: campo, pool compartilhado e headcount físico", () => {
     const c = calcularSd(a);
     expect(c.n1.reforco).toBe(0);
-    expect(saturacaoSite(c.sites.sites[0], 100)).toBe(0.8);
-    expect(saturacaoSite(c.sites.sites[1], 100)).toBe(0.75);
-    expect(saturacaoPoolNoturno(c.sites)).toBeCloseTo(0.366667, 6);
-    expect(composicaoTimeSd({ ...c, janela: "24x7" })).toEqual({ fteN1: 8, fteSites: 3, pessoasCampo: 7, headcountFisico: 15 });
+    expect(saturacaoSite(c.sites.sites[0], 100)).toBeNull();
+    expect(saturacaoSite(c.sites.sites[1], 100)).toBeNull();
+    expect(saturacaoPoolNoturno(c.sites)).toBeCloseTo(0.684444, 6);
+    expect(composicaoTimeSd({ ...c, janela: "24x7" })).toEqual({ fteN1: 8, fteSites: 0, pessoasCampo: 4, headcountFisico: 12 });
   });
-  it("A: custo e preço D4 intactos", () => {
+  it("A: custo e preço D4 com crédito diurno (SD12)", () => {
     const c = calcularSd(a);
     expect(c.n1.custoN1).toBeCloseTo(56236.768, 6);
-    expect(c.sites.custoSites).toBeCloseTo(56404.880042, 6);
-    expect(c.precoVenda).toBeCloseTo(199949.872751, 5);
+    expect(c.sites.custoSites).toBeCloseTo(34156.665872, 6);
+    expect(c.custoTotal).toBeCloseTo(91183.348642, 5);
+    expect(c.precoVenda).toBeCloseTo(160732.149906, 5);
   });
   it("B: 300 chamados, piso de 3 FTE e saturação 18,9%", () => {
     const b = { ...base, gates: { ...base.gates, itsm: "Cliente sem integracao" } };

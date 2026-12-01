@@ -93,3 +93,8 @@
 
 - [x] SD11 — entrada de volumetria (rótulos por janela, travas padronizadas, cabeçalho de total, Gate 5 com a conta, endpoints em Módulos).
 - [ ] Pendência SD11 §9: cotações salvas antes do SD5 com sites têm Gate 5 definido sobre outra base. Não corrigir automaticamente; aviso no Resumo não implementado (snapshot não guarda versão do motor para distinguir pré-SD5).
+
+# Smart Service Desk — SD12 Crédito diurno nos sites
+- [x] Crédito da rotação diurna do pool rateado pelo volume diurno; saturação do pool honesta; painel com crédito e aviso de plantão regional; S4/S5/D1/D2/D4 e cenário A com os valores novos; S8/S9 e propriedade do rateio.
+- [ ] SD9: levar ao texto da proposta a premissa de plantão regional (um posto atende todos os sites na madrugada).
+- [ ] Fora da ferramenta: planilha v9→v10, especificação do motor v2→v3 e canvas de referência do SD10 desatualizados.

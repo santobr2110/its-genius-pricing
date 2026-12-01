@@ -21,13 +21,17 @@ export function saturacaoN1(e: {
 }
 
 export function saturacaoSite(s: SiteDimensionado, capacidadeCampoMes: number): number | null {
+  if (s.fte === 0) return null;
   const capacidade = s.fte * capacidadeCampoMes;
   return capacidade > 0 ? s.volumeBase / capacidade : null;
 }
 
+/** Ocupação real do pool: demanda noturna mais a diurna que ele absorve, sobre a capacidade total do posto. */
 export function saturacaoPoolNoturno(st: ResultadoSites): number | null {
-  const capacidade = st.postosNoturnos * st.capacidadeNoturnaPosto;
-  return capacidade > 0 ? st.volumeNoturnoTotal / capacidade : null;
+  if (st.postosNoturnos === 0) return null;
+  const diurnoAbsorvido = Math.min(st.sites.reduce((a, s) => a + s.volumeDiurno, 0), st.creditoDiurnoPool);
+  const capacidadeTotal = st.postosNoturnos * (st.capacidadeNoturnaPosto + st.capacidadeDiurnaPosto);
+  return (st.volumeNoturnoTotal + diurnoAbsorvido) / capacidadeTotal;
 }
 
 export function composicaoTimeSd(e: { regime: RegimeCusto; janela: JanelaSd; n1: ResultadoN1; sites: ResultadoSites }) {
@@ -54,6 +58,8 @@ export function montarPainelOperacionalSd(calc: ResultadoCalculoSd, gates: Gates
     pessoasCampoNoturno: calc.sites.postosNoturnos * 2, pessoasCampoRotacao: calc.sites.postosNoturnos * 2,
     sites: calc.sites.sites.map((site) => ({ ...site, capacidade: site.fte * capacidadeCampoMes, saturacao: saturacaoSite(site, capacidadeCampoMes) })),
     poolNoturno: saturacaoPoolNoturno(calc.sites),
+    creditoDiurnoPool: calc.sites.creditoDiurnoPool,
+    plantaoRegional: calc.sites.postosNoturnos > 0 && calc.sites.sites.filter((site) => site.volumeNoturno > 0).length > 1,
     capacidadePoolNoturno: calc.sites.postosNoturnos * calc.sites.capacidadeNoturnaPosto,
   };
 }
