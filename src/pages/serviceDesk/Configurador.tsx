@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Copy, FilePlus2, MapPin, Percent, Save, Tag, TrendingUp, Wallet } from "lucide-react";
+import { Copy, FilePlus2, Pencil, MapPin, Percent, Save, Tag, TrendingUp, Wallet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
+import { PainelOperacional, ComposicaoTime } from "./PainelOperacional";
 import ApprovalBadge from "@/components/approval/ApprovalBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePricingApproval } from "@/hooks/usePricingApproval";
@@ -99,15 +101,18 @@ export default function SdConfigurador() {
   return (
     <TooltipProvider>
       <div className="space-y-4">
-        <Card>
-          <CardContent className="pt-5 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold mr-auto">Configurador {atual.codigo && <span className="ml-2 font-mono text-xs text-muted-foreground">{atual.codigo}</span>}</h1>
-              <Btn onClick={() => gravar(false)} icon={Save}>Salvar</Btn>
-              <Btn onClick={() => gravar(true)} icon={Copy} variant="outline">Salvar como nova</Btn>
-              <Button size="sm" variant="outline" onClick={nova}><FilePlus2 className="h-4 w-4 mr-1" />Nova cotação</Button>
+        <header className="border-b pb-4 space-y-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-[11px] rounded-sm bg-muted px-2 py-1 shrink-0">{atual.codigo || "Nova cotação"}</span>
+            <div className="min-w-0 flex-1 basis-48 space-y-1">
+              <h1 className="text-lg font-semibold break-words">{atual.cliente || "Configurador"} <span className="text-sm font-normal text-muted-foreground">{atual.nome}</span></h1>
+              <p className="text-xs text-muted-foreground break-words">GC: {atual.gerenteConta || "—"} · BU: {atual.especialistaBU || "—"} · SF: {atual.salesforce || "—"}</p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Sheet>
+              <SheetTrigger asChild><Button size="sm" variant="outline"><Pencil className="h-4 w-4 mr-1" />Dados da cotação</Button></SheetTrigger>
+              <SheetContent className="overflow-y-auto w-full sm:max-w-md">
+                <SheetHeader><SheetTitle>Dados da cotação</SheetTitle><SheetDescription>Identificação comercial</SheetDescription></SheetHeader>
+            <div className="grid gap-3 pt-6">
               <Campo label="Nome da cotação" erro={ver("nome")}><Input value={atual.nome} onChange={(e) => setA({ nome: e.target.value })} /></Campo>
               <Campo label="Cliente" erro={ver("cliente")}><Input value={atual.cliente} onChange={(e) => setA({ cliente: e.target.value })} /></Campo>
               <Campo label="Gerente de Conta"><Input value={atual.gerenteConta ?? ""} onChange={(e) => setA({ gerenteConta: e.target.value })} /></Campo>
@@ -115,17 +120,22 @@ export default function SdConfigurador() {
               <Campo label="No. Oportunidade Sales Force"><Input value={atual.salesforce ?? ""} onChange={(e) => setA({ salesforce: e.target.value })} /></Campo>
               <Campo label="Arquiteto BU"><Input value={atual.arquitetoBU ?? ""} onChange={(e) => setA({ arquitetoBU: e.target.value })} /></Campo>
             </div>
-            {(ver("volume") || ver("param")) && <p className="text-xs text-destructive">{ver("volume") ?? ver("param")}</p>}
-          </CardContent>
-        </Card>
+
+              </SheetContent>
+            </Sheet>
+            <Btn onClick={() => gravar(false)} icon={Save}>Salvar</Btn>
+            <Btn onClick={() => gravar(true)} icon={Copy} variant="outline">Salvar como nova</Btn>
+            <Button size="sm" variant="outline" onClick={nova}><FilePlus2 className="h-4 w-4 mr-1" />Nova cotação</Button>
+          </div>
+          {tentou && Object.values(erros).length > 0 && <div role="alert" className="text-xs text-destructive space-y-1">{Object.values(erros).map((erro) => <p key={erro}>{erro}</p>)}</div>}
+        </header>
 
         <AlertasSd r={r} gates={gates} sites={sites} />
 
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card>
               <CardHeader className="pb-3"><CardTitle className="text-base">Perfil do atendimento</CardTitle></CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
+              <CardContent className="grid gap-4">
                 <Campo label="Gate 1 — Modalidade"><Sel label="Gate 1 — Modalidade" value={m} onChange={(v) => set({ modalidade: v })} opcoes={[["Remoto", "Remoto"], ["Presencial", "Presencial"], ["Hibrido", "Híbrido"]]} /></Campo>
                 <Campo label="Gate 1B — Exclusividade do time" apoio={remoto ? "Time dedicado tem fila exclusiva do cliente — o dimensionamento passa a respeitar o piso de Erlang C e não há diluição de pico entre clientes." : "Presencial e Híbrido são dedicados por construção."}>
                   <Sel label="Gate 1B — Exclusividade do time" value={remoto ? gates.exclusividade : "Dedicado"} onChange={(v) => set({ exclusividade: v })} disabled={!remoto} opcoes={[["Compartilhado", "Compartilhado"], ["Dedicado", "Dedicado"]]} />
@@ -180,9 +190,12 @@ export default function SdConfigurador() {
                 </Campo>
               </CardContent>
             </Card>
-          </div>
+        </div>
 
-          <div className="space-y-3 lg:sticky lg:top-16 self-start">
+        {r.calc && <PainelOperacional calc={r.calc} gates={gates} params={r.vivos.params} />}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+          {r.calc ? <ComposicaoTime calc={r.calc} gates={gates} params={r.vivos.params} /> : <div />}
+          <div className="space-y-3 min-w-0 self-start">
             <Card className="border-2">
               <CardContent className="pt-5 space-y-3 text-sm">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Composição do valor total</p>

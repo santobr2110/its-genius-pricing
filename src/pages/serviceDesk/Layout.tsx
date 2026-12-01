@@ -42,11 +42,11 @@ export default function SdLayout() {
   return (
     <div className="min-h-screen bg-muted/30">
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex min-h-12 max-w-[1600px] items-center gap-2 px-4 py-1.5">
+        <div className="mx-auto flex flex-wrap min-h-12 max-w-[1600px] items-center gap-2 px-4 py-1.5">
           <BackHomeButton to={naRaiz ? "/" : BASE} />
           <div className="h-7 w-7 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0"><Headset className="h-4 w-4" /></div>
           <h1 className="font-bold text-foreground truncate text-sm">Smart Service Desk</h1>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex flex-wrap min-w-0 max-w-full items-center gap-1.5">
             <BUMenu />
             <NavBtn to={BASE} label="Configurador" icon={Calculator} end />
             <NavBtn to={`${BASE}/sites`} label="Sites" icon={MapPin} />

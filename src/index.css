@@ -37,6 +37,9 @@ All colors MUST be HSL.
     --ring: 222.2 84% 4.9%;
 
     --radius: 0.5rem;
+    --sd-healthy: 158 100% 23%;
+    --sd-spare: 25 84% 60%;
+    --sd-track: 158 28% 88%;
 
     --sidebar-background: 0 0% 98%;
 
@@ -95,6 +98,14 @@ All colors MUST be HSL.
     --sidebar-ring: 142 70% 50%;
   }
 }
+
+/* Operational allocation: brand green/orange, independent of CTA theme. */
+.sd-operacional .sd-healthy { color: hsl(var(--sd-healthy)); }
+.sd-operacional .sd-spare { color: hsl(var(--sd-spare)); }
+.sd-operacional .sd-bar { background-color: hsl(var(--sd-healthy)); }
+.sd-operacional .sd-bar-spare { background-color: hsl(var(--sd-spare)); }
+.sd-operacional .sd-track { background-color: hsl(var(--sd-track)); }
+.dark .sd-operacional { --sd-healthy: 158 36% 62%; --sd-track: 158 22% 25%; }
 
 @layer base {
   * {

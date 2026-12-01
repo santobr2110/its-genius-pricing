@@ -84,3 +84,9 @@
 - [x] SD7: Configurador com gates, travas de modalidade, alertas, painel de preço, salvar/salvar como nova/nova e aprovação.
 - [x] SD8: congelamento da cotação e tela de Resumo.
 - [ ] Proposta do Smart Service Desk (SD9): aguarda decisão de formato (Word ou PowerPoint) e o template.
+
+# Smart Service Desk — SD10 Painel operacional
+- [x] Criar derivações puras de saturação e composição do time, com testes dos cenários A/B/C e bordas.
+- [x] Compactar identificação, distribuir gates em três colunas e integrar painel compartilhado no Configurador e Resumo, preservando preço.
+- [x] Validar 86 testes e telas autenticadas em desktop e celular (390px sem corte): Pool 100%, Semidedicado 18,9%, Dedicado 41,7%, sites 80%/75%, pool campo 36,7%, 15 pessoas; nenhuma cotação de teste salva.
+- [x] Conferir PNG e PDF e alinhar escalas, barras e custos; manter os gates SD7 e total correto de 1.380 chamados (referência visual mostra 1.330).

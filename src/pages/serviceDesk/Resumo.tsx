@@ -12,6 +12,7 @@ import { aguardarResumoExportavel } from "@/lib/resumoExport";
 import { normalizarGatesSd } from "@/lib/serviceDesk/dimensionamento";
 import { diferencasParametrosSd, mesmaCotacaoSd } from "@/lib/serviceDesk/snapshot";
 import selbettiLogo from "@/assets/selbetti-logo.png.asset.json";
+import { PainelOperacional, ComposicaoTime } from "./PainelOperacional";
 import { AlertasSd } from "./AlertasSd";
 import { payloadCongeladoSd } from "./congelamento";
 import { useSdResultado } from "./useSdResultado";
@@ -126,6 +127,10 @@ export default function SdResumo() {
       </Card>
 
       <AlertasSd r={r} gates={gatesBrutos} sites={sitesQ} />
+      {r.calc && <>
+        <PainelOperacional calc={r.calc} gates={gatesBrutos} params={r.modo === "congelado" && snap ? snap.params : r.vivos.params} />
+        <ComposicaoTime calc={r.calc} gates={gatesBrutos} params={r.modo === "congelado" && snap ? snap.params : r.vivos.params} />
+      </>}
 
       <div className="overflow-x-auto">
         <div id={SD_RESUMO_ID} className="bg-white rounded-md shadow-sm p-10 mx-auto" style={{ width: "210mm", color: "#000" }}>

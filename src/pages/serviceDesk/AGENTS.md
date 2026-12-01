@@ -13,3 +13,5 @@
 - Snapshot (SD8): quotes save payload.snapshot (congelarSd in src/lib/serviceDesk/snapshot.ts: raw gates, sites, config, full params, default perfis, rotinas, cascade percs, result); resumo.precoFinalTotal comes from the snapshot. The calculation is the pure calcularSd (src/lib/serviceDesk/calculo.ts); useSdResultado runs it live by default or with { modo: "congelado" } from atual.snapshot. Quotes without snapshot open live with a note — no silent repricing of saved quotes.
 - Proposta (SD9) stays a placeholder until format (Word vs PowerPoint) and the .docx/.pptx template are decided by the user.
 
+
+- Operational panel (SD10): saturacao.ts owns pure allocation/team derivations; PainelOperacional and ComposicaoTime are shared by Configurador and Resumo with the displayed calculation's live/frozen inputs. Physical headcount is informational only and is hidden for Pool — never feed presentation rounding into pricing.
