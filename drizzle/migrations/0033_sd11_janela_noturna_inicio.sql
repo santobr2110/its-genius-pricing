@@ -1,0 +1,3 @@
+INSERT INTO public.sd_params (key, label, descricao, tipo, grupo, ordem, status, value) VALUES
+('operacao.janelaNoturnaInicio', 'Hora em que a madrugada começa', 'Só exibição: define o rótulo das janelas na entrada de volumetria. A duração da madrugada é operacao.horasNoturnas. Não entra em nenhum cálculo de preço.', 'numero', 'operacao', 8, 'a_confirmar', '22'::jsonb)
+ON CONFLICT (key) DO NOTHING;

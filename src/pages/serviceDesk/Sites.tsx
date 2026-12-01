@@ -35,7 +35,7 @@ export default function SdSites() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div><h1 className="text-xl font-semibold">Sites presenciais</h1><p className="text-sm text-muted-foreground">Volume próprio de cada site, separado do volume remoto dos Gates.</p></div>
+      <div><h1 className="text-xl font-semibold">Sites presenciais — chamados de campo</h1><p className="text-sm text-muted-foreground">Chamados que exigem técnico no local. Volume próprio, disjunto do volume remoto dos Gates — os dois se somam e nunca se conferem entre si.</p></div>
       {r.erro && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{r.erro}</p>}
       {sites.length === 0 && (
         <p role="alert" className="flex items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
@@ -46,15 +46,15 @@ export default function SdSites() {
       <Card className="p-4 space-y-3">
         <Table>
           <TableHeader><TableRow>
-            <TableHead>Nome do site</TableHead><TableHead className="text-right">Volume diurno</TableHead><TableHead className="text-right">Volume noturno</TableHead>
-            <TableHead className="text-right">Volume total</TableHead><TableHead className="text-right">Base de dimensionamento</TableHead><TableHead className="text-right">FTE 8x5 do site</TableHead><TableHead className="text-right">Custo do site</TableHead><TableHead />
+            <TableHead>Nome do site</TableHead><TableHead className="text-right">Campo · diurno</TableHead><TableHead className="text-right">Campo · madrugada</TableHead>
+            <TableHead className="text-right">Campo · total</TableHead><TableHead className="text-right">Base de dimensionamento</TableHead><TableHead className="text-right">FTE 8x5 do site</TableHead><TableHead className="text-right">Custo do site</TableHead><TableHead />
           </TableRow></TableHeader>
           <TableBody>
             {sites.map((s, i) => (
               <TableRow key={i}>
                 <TableCell><Input aria-label="Nome do site" value={s.nome} onChange={(e) => upd(i, { nome: e.target.value })} className={!s.nome.trim() ? "border-destructive" : ""} placeholder="Obrigatório" /></TableCell>
-                <TableCell><Input aria-label="Volume diurno" type="number" min={0} step={1} className="text-right w-28 ml-auto" value={s.volumeDiurno} onChange={(e) => upd(i, { volumeDiurno: inteiro(e.target.value) })} /></TableCell>
-                <TableCell><Input aria-label="Volume noturno" type="number" min={0} step={1} className="text-right w-28 ml-auto" value={s.volumeNoturno} onChange={(e) => upd(i, { volumeNoturno: inteiro(e.target.value) })} /></TableCell>
+                <TableCell><Input aria-label="Campo · diurno" type="number" min={0} step={1} className="text-right w-28 ml-auto" value={s.volumeDiurno} onChange={(e) => upd(i, { volumeDiurno: inteiro(e.target.value) })} /></TableCell>
+                <TableCell><Input aria-label="Campo · madrugada" type="number" min={0} step={1} className="text-right w-28 ml-auto" value={s.volumeNoturno} onChange={(e) => upd(i, { volumeNoturno: inteiro(e.target.value) })} /></TableCell>
                 <TableCell className="text-right tabular-nums">{num(s.volumeDiurno + s.volumeNoturno)}</TableCell>
                 <TableCell className="text-right tabular-nums">{num(dim?.sites[i]?.volumeBase ?? 0)}</TableCell>
                 <TableCell className="text-right tabular-nums">{num(dim?.sites[i]?.fte ?? 0)}</TableCell>

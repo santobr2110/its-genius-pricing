@@ -225,6 +225,13 @@
       "when": 1796067081636,
       "tag": "0032_sd4_params_permission_and_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796128054363,
+      "tag": "0033_sd11_janela_noturna_inicio",
+      "breakpoints": true
     }
   ]
 }

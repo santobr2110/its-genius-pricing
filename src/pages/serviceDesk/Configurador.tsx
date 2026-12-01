@@ -16,6 +16,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePricingApproval } from "@/hooks/usePricingApproval";
 import { useSdCotacoes } from "@/hooks/useSdCotacoes";
 import { normalizarGatesSd } from "@/lib/serviceDesk/dimensionamento";
+import { sdNum } from "@/lib/serviceDesk/calculo";
+import { capacidadesExibidas, resumoVolumetria, rotulosJanela } from "@/lib/serviceDesk/janelas";
 import { AlertasSd } from "./AlertasSd";
 import { useSdBase } from "./BlocosPreco";
 import { payloadCongeladoSd } from "./congelamento";
@@ -29,15 +31,26 @@ const pct2 = (n: number) => `${n.toLocaleString("pt-BR", { minimumFractionDigits
 const inteiro = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
 const SEM_PERMISSAO = "Você não tem permissão para salvar cotações de Smart Service Desk.";
 
-function Campo({ label, apoio, erro, children }: { label: string; apoio?: string; erro?: string; children: React.ReactNode }) {
+const AVISO = "rounded-md border border-amber-500/50 bg-amber-500/10 px-2 py-1 text-[11px]";
+function Campo({ label, apoio, erro, tom = "neutro", children }: { label: string; apoio?: string; erro?: string; tom?: "neutro" | "aviso"; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <label className="block space-y-1.5"><span className="text-xs font-medium">{label}</span>{children}</label>
       {erro && <p className="text-[11px] text-destructive">{erro}</p>}
-      {apoio && <p className="text-[11px] text-muted-foreground">{apoio}</p>}
+      {apoio && <p className={tom === "aviso" ? AVISO : "text-[11px] text-muted-foreground"}>{apoio}</p>}
     </div>
   );
 }
+/** Trava única (SD11 §7): controle desabilitado, valor efetivo e motivo sempre logo abaixo. */
+function CampoTravado({ label, motivo, tom = "neutro", children }: { label: string; motivo: string; tom?: "neutro" | "aviso"; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block space-y-1.5"><span className="text-xs font-medium">{label}</span>{children}</label>
+      <p className={tom === "aviso" ? AVISO : "text-[11px] text-muted-foreground"}>{motivo}</p>
+    </div>
+  );
+}
+const nInt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 function Sel<T extends string>({ value, onChange, opcoes, disabled, label }: { value: T; onChange: (v: T) => void; opcoes: [T, string][]; disabled?: boolean; label: string }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as T)} disabled={disabled}>
@@ -73,6 +86,23 @@ export default function SdConfigurador() {
   if (presencial && !sitesComVolume) erros.volume = "Contrato presencial sem operação: cadastre ao menos um site com volume em Sites.";
   else if (!presencial && gates.volumeDiurno + gates.volumeNoturno === 0 && !(efetivo.presencialAtivo && sitesComVolume)) erros.volume = "Cotação sem volume: informe o Gate 4 ou cadastre sites com volume.";
   if (r.erro) erros.param = "Parâmetro faltando no cadastro: o preço está zerado e a cotação não pode ser salva.";
+  // Textos da volumetria (SD11): só exibição, números vindos de calc/params.
+  const pv0 = r.vivos?.params ?? {};
+  let rot: ReturnType<typeof rotulosJanela> | null = null;
+  let cap: ReturnType<typeof capacidadesExibidas> | null = null;
+  try {
+    rot = rotulosJanela({ janela: gates.janela, horasNoturnas: sdNum(pv0, "operacao.horasNoturnas"), inicioNoturno: sdNum(pv0, "operacao.janelaNoturnaInicio"), horasTurno: sdNum(pv0, "operacao.horasTurno"), diasUteis: sdNum(pv0, "operacao.diasUteis") });
+    if (r.calc) cap = capacidadesExibidas({ capacidadeMensalFTE: r.calc.n1.capacidadeMensalFTE, diasUteis: sdNum(pv0, "operacao.diasUteis"), horasTurno: sdNum(pv0, "operacao.horasTurno"), horasNoturnas: sdNum(pv0, "operacao.horasNoturnas"), diasCorridos: sdNum(pv0, "operacao.diasCorridos") });
+  } catch (e) { if (r.vivos) erros.param = (e as Error).message; }
+  const vol = resumoVolumetria(efetivo, sites);
+  const comercial = gates.janela === "Comercial", h24 = gates.janela === "24x7";
+  const apoioDiurno = !cap ? undefined : h24
+    ? `Coberto primeiro pelos turnos diurnos da escala 12x36 (${nInt(cap.diurnaPosto)} chamados/mês por posto). O que sobrar vira reforço 8x5.`
+    : `Dividido pela capacidade de ${nInt(cap.porFTE)} chamados/mês por FTE em jornada 8x5.`;
+  const apoioNoturno = h24 ? (cap ? `Dimensiona a escala 12x36. Cada posto cobre ${nInt(cap.noturnaPosto)} chamados/mês de madrugada.` : undefined)
+    : "Absorvido pelo time 8x5 do horário comercial: fica na fila até abrir e custa o mesmo por chamado que o volume diurno.";
+  const AVISO_COMERCIAL = "⚠ Fora do escopo: a janela Comercial não cobre madrugada. Este volume não é atendido nem custeado. Para incluí-lo, mude a janela para Estendida ou 24x7.";
+  const pctN2 = Math.round(gates.percEscalonamentoN2 * 100 * 100) / 100;
   const ver = (k: string) => (tentou ? erros[k] : undefined);
 
   const gravar = async (comoNova: boolean) => {
@@ -137,9 +167,15 @@ export default function SdConfigurador() {
               <CardHeader className="pb-3"><CardTitle className="text-base">Perfil do atendimento</CardTitle></CardHeader>
               <CardContent className="grid gap-4">
                 <Campo label="Gate 1 — Modalidade"><Sel label="Gate 1 — Modalidade" value={m} onChange={(v) => set({ modalidade: v })} opcoes={[["Remoto", "Remoto"], ["Presencial", "Presencial"], ["Hibrido", "Híbrido"]]} /></Campo>
-                <Campo label="Gate 1B — Exclusividade do time" apoio={remoto ? "Time dedicado tem fila exclusiva do cliente — o dimensionamento passa a respeitar o piso de Erlang C e não há diluição de pico entre clientes." : "Presencial e Híbrido são dedicados por construção."}>
-                  <Sel label="Gate 1B — Exclusividade do time" value={remoto ? gates.exclusividade : "Dedicado"} onChange={(v) => set({ exclusividade: v })} disabled={!remoto} opcoes={[["Compartilhado", "Compartilhado"], ["Dedicado", "Dedicado"]]} />
-                </Campo>
+                {remoto ? (
+                  <Campo label="Gate 1B — Exclusividade do time" apoio="Time dedicado tem fila exclusiva do cliente — o dimensionamento passa a respeitar o piso de Erlang C e não há diluição de pico entre clientes.">
+                    <Sel label="Gate 1B — Exclusividade do time" value={gates.exclusividade} onChange={(v) => set({ exclusividade: v })} opcoes={[["Compartilhado", "Compartilhado"], ["Dedicado", "Dedicado"]]} />
+                  </Campo>
+                ) : (
+                  <CampoTravado label="Gate 1B — Exclusividade do time" motivo="Presencial e Híbrido são dedicados por construção.">
+                    <Sel label="Gate 1B — Exclusividade do time" value="Dedicado" onChange={() => {}} disabled opcoes={[["Compartilhado", "Compartilhado"], ["Dedicado", "Dedicado"]]} />
+                  </CampoTravado>
+                )}
                 <Campo label="Gate 2 — Tipo de ITSM"><Sel label="Gate 2 — Tipo de ITSM" value={gates.itsm} onChange={(v) => set({ itsm: v })} opcoes={[["Selbetti", "Selbetti"], ["Cliente integrado", "Cliente integrado"], ["Cliente sem integracao", "Cliente sem integração"]]} /></Campo>
                 <Campo label="Gate 3 — Janela de cobertura" apoio="Comercial não cobre madrugada · Estendida absorve a madrugada no mesmo time 8x5 · 24x7 abre escala 12x36.">
                   <Sel label="Gate 3 — Janela de cobertura" value={gates.janela} onChange={(v) => set({ janela: v })} opcoes={[["Comercial", "Comercial"], ["Estendida", "Estendida"], ["24x7", "24x7"]]} />
@@ -151,26 +187,42 @@ export default function SdConfigurador() {
             </Card>
 
             <Card>
-              <CardHeader className="pb-3"><CardTitle className="text-base">Volume</CardTitle></CardHeader>
+              <CardHeader className="pb-3"><CardTitle className="text-base">Volumetria de chamados remotos</CardTitle></CardHeader>
               <CardContent className="space-y-3">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Campo label="Gate 4 — Volume mensal no período diurno/comercial (chamados/mês)">
-                    <Input type="number" min={0} step={1} disabled={presencial} value={presencial ? 0 : gates.volumeDiurno} onChange={(e) => set({ volumeDiurno: inteiro(e.target.value) })} />
-                  </Campo>
-                  <Campo label="Gate 4 — Volume mensal no período noturno (madrugada) (chamados/mês)">
-                    <Input type="number" min={0} step={1} disabled={presencial} value={presencial ? 0 : gates.volumeNoturno} onChange={(e) => set({ volumeNoturno: inteiro(e.target.value) })} />
-                  </Campo>
-                  <Campo label="Gate 5 — % escalonado para N2 (%)">
+                <div className="rounded-md bg-muted/50 p-2 text-xs space-y-0.5" data-testid="sd-resumo-volumetria">
+                  <p><span className="font-semibold">Total do contrato: {nInt(vol.total)} chamados/mês</span>{cap && <span className="text-muted-foreground"> · capacidade de {nInt(cap.porFTE)}/mês por FTE</span>}</p>
+                  <p className="text-muted-foreground">Remoto {nInt(vol.remoto)}{efetivo.presencialAtivo && <> · <Link to={`${SD_BASE}/sites`} className="text-primary hover:underline">Campo {nInt(vol.campo)} em {vol.sitesComVolume} site{vol.sitesComVolume === 1 ? "" : "s"} →</Link></>}</p>
+                  {vol.madrugadaFora > 0 && <p className="text-amber-700 dark:text-amber-400">{nInt(vol.madrugadaFora)} chamados de madrugada estão fora deste total.</p>}
+                </div>
+                <div className="grid gap-4">
+                  {presencial ? (
+                    <CampoTravado label={`Gate 4 — Chamados remotos/mês · ${rot?.diurno ?? "diurno"}`} motivo="Presencial puro: todo o volume é cadastrado em Sites.">
+                      <Input type="number" disabled value={efetivo.volumeDiurno} readOnly />
+                    </CampoTravado>
+                  ) : (
+                    <Campo label={`Gate 4 — Chamados remotos/mês · ${rot?.diurno ?? "diurno"}`} apoio={apoioDiurno}>
+                      <Input type="number" min={0} step={1} value={gates.volumeDiurno} onChange={(e) => set({ volumeDiurno: inteiro(e.target.value) })} />
+                    </Campo>
+                  )}
+                  {presencial || comercial ? (
+                    <CampoTravado label={`Gate 4 — Chamados remotos/mês · ${rot?.noturno ?? "noturno"}`} tom={presencial ? "neutro" : "aviso"}
+                      motivo={presencial ? "Presencial puro: todo o volume é cadastrado em Sites." : AVISO_COMERCIAL}>
+                      {/* Comercial: o valor digitado fica guardado no state e volta se a janela mudar. */}
+                      <Input type="number" disabled readOnly value={presencial ? efetivo.volumeNoturno : gates.volumeNoturno} className="text-muted-foreground" />
+                    </CampoTravado>
+                  ) : (
+                    <Campo label={`Gate 4 — Chamados remotos/mês · ${rot?.noturno ?? "noturno"}`} apoio={apoioNoturno}>
+                      <Input type="number" min={0} step={1} value={gates.volumeNoturno} onChange={(e) => set({ volumeNoturno: inteiro(e.target.value) })} />
+                    </Campo>
+                  )}
+                  <Campo label="Gate 5 — % dos chamados escalonados para N2"
+                    apoio={`${pctN2.toLocaleString("pt-BR")}% de ${nInt(vol.baseN2)} = ${nInt(vol.chamadosN2)} chamados/mês no pool N2. A base é o volume total do contrato, remoto mais campo.`}>
                     {/* Tela em %, state em fração: o motor faz volume × fração. */}
-                    <Input type="number" min={0} max={100} step={0.01} value={Math.round(gates.percEscalonamentoN2 * 100 * 100) / 100}
+                    <Input type="number" min={0} max={100} step={0.5} value={pctN2}
                       onChange={(e) => set({ percEscalonamentoN2: Math.min(100, Math.max(0, Number(e.target.value) || 0)) / 100 })} />
                   </Campo>
-                  <Campo label="Gate — Ativos de microinformática gerenciados (endpoints)">
-                    <Input type="number" min={0} step={1} value={gates.volumeEndpoints} onChange={(e) => set({ volumeEndpoints: inteiro(e.target.value) })} />
-                  </Campo>
                 </div>
-                {presencial && <p className="text-xs text-muted-foreground">Presencial puro: todo o volume é cadastrado em Sites.</p>}
-                <p className="text-[11px] text-muted-foreground">Volume remoto. O volume que exige técnico no local é cadastrado em Sites, é volume próprio e se soma a este — os dois nunca se conferem entre si.</p>
+                <p className="text-[11px] text-muted-foreground">O volume que exige técnico no local é cadastrado em Sites, é volume próprio e se soma a este — os dois nunca se conferem entre si.</p>
               </CardContent>
             </Card>
 
@@ -181,10 +233,12 @@ export default function SdConfigurador() {
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-3"><Label htmlFor="sd-presencial">Gate 9 — Atendimento presencial</Label>
                     <Switch id="sd-presencial" checked={efetivo.presencialAtivo} disabled={m !== "Hibrido"} onCheckedChange={(v) => set({ presencialAtivo: v })} /></div>
-                  {presencial && <p className="text-[11px] text-muted-foreground">Obrigatório em modalidade Presencial.</p>}
-                  {remoto && <p className="text-[11px] text-muted-foreground">Atendimento presencial em contrato remoto entra como visitas agendadas.</p>}
+                  {m !== "Hibrido" && <p className="text-[11px] text-muted-foreground">{presencial ? "Obrigatório em modalidade Presencial." : "Atendimento presencial em contrato remoto entra como visitas agendadas."}</p>}
                   {efetivo.presencialAtivo && <Link to={`${SD_BASE}/sites`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><MapPin className="h-3.5 w-3.5" /> Sites ({sites.length} cadastrado{sites.length === 1 ? "" : "s"})</Link>}
                 </div>
+                <Campo label="Gate — Ativos de microinformática gerenciados (endpoints)" apoio="Ferramenta de gestão do ativo: viabiliza o acesso remoto e o inventário automatizado. Precificada por faixas marginais sobre a quantidade, independente do volume de chamados.">
+                  <Input type="number" min={0} step={1} value={gates.volumeEndpoints} onChange={(e) => set({ volumeEndpoints: inteiro(e.target.value) })} />
+                </Campo>
                 <Campo label="Gate — Visitas presenciais agendadas/mês" apoio="Visita agendada é complemento do atendimento remoto e não depende do Gate 9 nem de site cadastrado.">
                   <Input type="number" min={0} step={1} value={gates.visitasMes} onChange={(e) => set({ visitasMes: inteiro(e.target.value) })} />
                 </Campo>

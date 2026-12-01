@@ -15,3 +15,4 @@
 
 
 - Operational panel (SD10): saturacao.ts owns pure allocation/team derivations; PainelOperacional and ComposicaoTime are shared by Configurador and Resumo with the displayed calculation's live/frozen inputs. Physical headcount is informational only and is hidden for Pool — never feed presentation rounding into pricing.
+- Volumetria (SD11): field labels/help derive from janela via pure src/lib/serviceDesk/janelas.ts (rotulosJanela, capacidadesExibidas, resumoVolumetria) and sd_params `operacao.janelaNoturnaInicio` (display only, never priced); locked fields use CampoTravado (disabled, effective value, reason right below) and the alert strip is only for saved-data issues — no number literals in help texts.

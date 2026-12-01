@@ -90,3 +90,6 @@
 - [x] Compactar identificação, distribuir gates em três colunas e integrar painel compartilhado no Configurador e Resumo, preservando preço.
 - [x] Validar 86 testes e telas autenticadas em desktop e celular (390px sem corte): Pool 100%, Semidedicado 18,9%, Dedicado 41,7%, sites 80%/75%, pool campo 36,7%, 15 pessoas; nenhuma cotação de teste salva.
 - [x] Conferir PNG e PDF e alinhar escalas, barras e custos; manter os gates SD7 e total correto de 1.380 chamados (referência visual mostra 1.330).
+
+- [x] SD11 — entrada de volumetria (rótulos por janela, travas padronizadas, cabeçalho de total, Gate 5 com a conta, endpoints em Módulos).
+- [ ] Pendência SD11 §9: cotações salvas antes do SD5 com sites têm Gate 5 definido sobre outra base. Não corrigir automaticamente; aviso no Resumo não implementado (snapshot não guarda versão do motor para distinguir pré-SD5).
