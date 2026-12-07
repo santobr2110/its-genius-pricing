@@ -97,4 +97,9 @@ describe("BodyShop · proposta PowerPoint", () => {
     expect(vazamentos(textoSlides(z))).toEqual([]);
     for (const f of slidesXml(z)) expect(vazamentos(z.file(f)!.asText())).toEqual([]);
   });
+  it("13. gerente de contas real com nome igual ao do deck de referência não aborta a geração", () => {
+    const m = { ...modelo([ent()]), amNome: "Andressa Nogueira", amEmail: "andressa.nogueira@selbetti.com.br" };
+    expect(textoSlides(gerar(m))).toContain("Andressa Nogueira");
+    expect(vazamentos("sobra do template: Toyota e Andressa", JSON.stringify(m))).toEqual(["Toyota"]);
+  });
 });

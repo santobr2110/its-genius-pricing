@@ -172,8 +172,9 @@ export const contarPendenciasPptx = (m: ModeloPropostaPptx) => (JSON.stringify({
 
 /** Termos do deck de referência que nunca podem aparecer numa proposta gerada. */
 export const TERMOS_DECK_REFERENCIA = ["Toyota", "Material Handling", "Mercosur", "São José dos Pinhais", "Andressa", "Nogueira", "Fabio", "Caio Andre", "13.369,46", "134,95", "FIELD SERVICE N1 DEDICADO"];
-export function vazamentos(texto: string, cliente = ""): string[] {
-  const permitido = cliente.toLowerCase();
+/** `origem` = textos da própria cotação/cadastro: um termo que vem deles é legítimo (ex.: o gerente de contas real), só o que sobra do template é vazamento. */
+export function vazamentos(texto: string, origem = ""): string[] {
+  const permitido = origem.toLowerCase();
   return TERMOS_DECK_REFERENCIA.filter(t => texto.toLowerCase().includes(t.toLowerCase()) && !permitido.includes(t.toLowerCase()));
 }
 
@@ -247,7 +248,7 @@ export function preencherPptx(zip: PizZip, m: ModeloPropostaPptx): PizZip {
   for (const a of [s1, s2, s3, s4, s5, s6, s10, s11, s12]) substituirTokens(zip, a, global);
   const sobra = tokensPendentes(zip);
   if (sobra.length) throw new Error(`Marcadores não substituídos no PowerPoint: ${sobra.join(", ")}`);
-  const vaz = vazamentos(textoSlides(zip), m.cliente);
+  const vaz = vazamentos(textoSlides(zip), [JSON.stringify(m), moeda(m.totalMensal), moeda(m.totalContrato), ...m.itens.map(i => moeda(i.valorMensal))].join(" "));
   if (vaz.length) throw new Error(`Geração abortada: textos do exemplo de referência apareceram na proposta (${vaz.join(", ")}).`);
   return zip;
 }
