@@ -1,3 +1,4 @@
+import { invEscopo, escopoEssencialAtivo } from "@/lib/ambienteSelbetti";
 import { useITSMContext } from "@/contexts/ITSMContext";
 import { useCatalogoDaCotacao } from "@/hooks/useCatalogoDaCotacao";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,7 +60,7 @@ export default function RelatorioDemanda() {
       percN2: state.percGmudN2 ?? 70,
       percN3: state.percGmudN3 ?? 30,
     };
-    const buckets = bucketGmuds(gmuds);
+    const buckets = bucketGmuds(gmuds, { escopoEssencial: escopoEssencialAtivo(state) });
     const tierActive = (oferta: "operation" | "performance") =>
       oferta === "operation" ? state.tierOperation : state.tierPerformance;
     const build = (lista: Gmud[], camada: "operation" | "performance") => {
@@ -88,7 +89,7 @@ export default function RelatorioDemanda() {
     const totalCustoN2 = operation.totals.custoN2 + performance.totals.custoN2;
     const totalCustoN3 = operation.totals.custoN3 + performance.totals.custoN3;
     return { operation, performance, totalChamadosN2, totalChamadosN3, totalHorasN3, totalCustoN2, totalCustoN3 };
-  }, [gmuds, results.custoPorChamadoN2, state.tempoMedioChamadoN3, state.valorHoraN3, state.percGmudN2, state.percGmudN3, state.tierOperation, state.tierPerformance]);
+  }, [gmuds, results.custoPorChamadoN2, state.tempoMedioChamadoN3, state.valorHoraN3, state.percGmudN2, state.percGmudN3, state.tierOperation, state.tierPerformance, state.ambienteSelbetti, state.escopoGestao]);
   const gmudHasAny =
     gmudData.operation.items.length > 0 || gmudData.performance.items.length > 0;
   const rotinasPorAtivo = useMemo(() => {
@@ -98,6 +99,7 @@ export default function RelatorioDemanda() {
       qtdBancosDados: state.qtdBancosDados,
       qtdSistemas: state.qtdSistemas,
       qtdAmbientesCloud: state.qtdAmbientesCloud ?? 0,
+      ...invEscopo(state),
     };
     const complexFlags: ComplexFlags = {
       complexVirtualizacaoCluster: state.complexVirtualizacaoCluster,

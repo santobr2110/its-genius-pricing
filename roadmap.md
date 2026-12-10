@@ -1,3 +1,8 @@
+# Smart ITO — Escopo Essencial (Bloco B)
+- [x] Código: estado, regra única em rotinaMultiplicador/bucketGmuds, seletor de escopo, teto de camadas, horas N3 4–20, Gestão de TI, relatórios; 573 testes passando.
+- [ ] Publicar nova versão do catálogo central (comentário "Escopo Essencial — ambiente Selbetti", updated_by nulo). Aguarda: (1) app publicado — o código antigo cobraria fin-1, fin-2, so-1 e bkp-4 em todo Operation; (2) resposta sobre GMUDs (gmud-6 não existe no central) e sobre ito-1 (no central é "Revisão da Saúde do monitoramento", Monitor; "Apresentação Book ITO" é rt-1781832073447).
+- [ ] Ver as telas no navegador (sem sessão na pré-visualização nesta rodada).
+
 # PH — Proposta Word no padrão SRE
 - [x] Usar a base Word SRE com parâmetros, descritivos e estrutura do PH, preservando emissões antigas.
 - [x] Validar ambas modalidades (18 testes), cotação temporária salva e emitida, Word baixado e capa conferida; 80 partes visuais idênticas ao SRE e dados temporários removidos.

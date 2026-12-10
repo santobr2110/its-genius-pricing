@@ -6,7 +6,7 @@ import { mesesDoPrazo } from "@/lib/prazoContrato";
 import { useReformaCBS } from "@/hooks/useReformaCBS";
 import { calcPrecoReforma, parcelasDeLinhas, textoPrecoReforma, REFORMA_VIGENCIA } from "@/lib/pricing/reformaTributaria";
 import { obsEfetivos, rotuloNivelObs } from "@/lib/custoObservabilidadeNiveis";
-import { ETIQUETA_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
+import { ETIQUETA_AMBIENTE_SELBETTI, invEscopo, escopoEssencialAtivo, rotuloOperation } from "@/lib/ambienteSelbetti";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, FileDown } from "lucide-react";
@@ -159,6 +159,7 @@ export default function ResumoCotacao() {
       qtdServidores: calcState.qtdServidores, qtdAtivosRede: calcState.qtdAtivosRede,
       qtdBancosDados: calcState.qtdBancosDados, qtdSistemas: calcState.qtdSistemas,
       qtdAmbientesCloud: calcState.qtdAmbientesCloud ?? 0,
+      ...invEscopo(calcState),
     };
     const flags: ComplexFlags = {
       complexVirtualizacaoCluster: calcState.complexVirtualizacaoCluster,
@@ -192,7 +193,7 @@ export default function ResumoCotacao() {
       percN2: calcState.percGmudN2 ?? 70,
       percN3: calcState.percGmudN3 ?? 30,
     };
-    const buckets = bucketGmuds(gmuds);
+    const buckets = bucketGmuds(gmuds, { escopoEssencial: escopoEssencialAtivo(calcState) });
     const reduce = (list: Gmud[]) => list.reduce(
       (acc, g) => {
         const c = computeGmud(g, input);
@@ -206,7 +207,7 @@ export default function ResumoCotacao() {
       operation: reduce(buckets.operation),
       performance: reduce(buckets.performance),
     };
-  }, [gmuds, computed.custoPorChamadoN2, calcState.tempoMedioChamadoN3, calcState.valorHoraN3, calcState.percGmudN2, calcState.percGmudN3]);
+  }, [gmuds, computed.custoPorChamadoN2, calcState.tempoMedioChamadoN3, calcState.valorHoraN3, calcState.percGmudN2, calcState.percGmudN3, calcState.ambienteSelbetti, calcState.tierOperation, calcState.escopoGestao]);
 
   const extrasResumo = useMemo(
     () => computeExtrasOperacionais(calcState, computed, rotinas, gmuds),
@@ -262,6 +263,7 @@ export default function ResumoCotacao() {
       qtdServidores: calcState.qtdServidores, qtdAtivosRede: calcState.qtdAtivosRede,
       qtdBancosDados: calcState.qtdBancosDados, qtdSistemas: calcState.qtdSistemas,
       qtdAmbientesCloud: calcState.qtdAmbientesCloud ?? 0,
+      ...invEscopo(calcState),
     };
     const cflags = {
       complexVirtualizacaoCluster: calcState.complexVirtualizacaoCluster,
@@ -382,7 +384,7 @@ export default function ResumoCotacao() {
       custoOperacaoBase + gmudData.operation.custo + residualIn("Operation"),
     );
     layerRows.push({
-      camada: "Smart Operation",
+      camada: rotuloOperation(calcState),
       reativos: (computed.volumeN1 || 0) + (computed.volumeN2 || 0),
       rotinas: 0,
       gmuds: gmudData.operation.chamados,

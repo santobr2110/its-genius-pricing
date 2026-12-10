@@ -7,7 +7,7 @@ import { useReformaCBS } from "@/hooks/useReformaCBS";
 import { calcPrecoReforma, fraseReforma } from "@/lib/pricing/reformaTributaria";
 import { obsEfetivos, computeCustoObservabilidadeNiveis, NIVEL_INFO, rotuloNivelObs, obsM4Ativo, LINHA_ESCOPO_M4 } from "@/lib/custoObservabilidadeNiveis";
 import { useEffect, useMemo, useState } from "react";
-import { ETIQUETA_AMBIENTE_SELBETTI, PARAGRAFO_ESCOPO_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
+import { ETIQUETA_AMBIENTE_SELBETTI, PARAGRAFO_ESCOPO_AMBIENTE_SELBETTI, PARAGRAFO_ESCOPO_ESSENCIAL, invEscopo, escopoEssencialAtivo, rotuloOperation } from "@/lib/ambienteSelbetti";
 import { useITSMContext } from "@/contexts/ITSMContext";
 import { computeTierPricing, gerencialBucket as gerencialBucketFor } from "@/lib/tierPricing";
 import { computeN3Distribution, resolveN3Alloc } from "@/lib/n3Distribution";
@@ -258,7 +258,7 @@ export default function Detalhamento() {
   const DOMINANT_OFFER: Record<string, { name: string; tagline: string }> = {
     bronze:  { name: "ITO Smart Monitor",     tagline: "Monitoramento da infraestrutura" },
     steel:   { name: "ITO Smart Flow",        tagline: "Execução das tarefas N1 documentadas pelo cliente" },
-    silver:  { name: "ITO Smart Operation",   tagline: "TI gerenciada com prevenção como eixo" },
+    silver:  { name: `ITO ${rotuloOperation(state)}`,   tagline: "TI gerenciada com prevenção como eixo" },
     gold:    { name: "ITO Smart Performance", tagline: "Operação completa com rotinas avançadas e horas N3" },
     diamond: { name: "ITO Smart Enterprise",  tagline: "Governança executiva sobre toda a operação de TI" },
   };
@@ -548,6 +548,7 @@ export default function Detalhamento() {
       ...restricoesGeraisBase,
       ...(obsM4Ativo(state) ? [LINHA_ESCOPO_M4] : []),
       ...(state.ambienteSelbetti ? [PARAGRAFO_ESCOPO_AMBIENTE_SELBETTI] : []),
+      ...(escopoEssencialAtivo(state) ? [PARAGRAFO_ESCOPO_ESSENCIAL] : []),
     ],
     [restricoesGeraisBase, state],
   );
@@ -578,6 +579,7 @@ export default function Detalhamento() {
     qtdServidores: state.qtdServidores, qtdAtivosRede: state.qtdAtivosRede,
     qtdBancosDados: state.qtdBancosDados, qtdSistemas: state.qtdSistemas,
     qtdAmbientesCloud: state.qtdAmbientesCloud ?? 0,
+    ...invEscopo(state),
   };
   const complexFlags: ComplexFlags = {
     complexVirtualizacaoCluster: state.complexVirtualizacaoCluster,
@@ -697,7 +699,7 @@ export default function Detalhamento() {
     percN2: state.percGmudN2 ?? 70,
     percN3: state.percGmudN3 ?? 30,
   };
-  const gmudBuckets = useMemo(() => bucketGmuds(gmuds), [gmuds]);
+  const gmudBuckets = useMemo(() => bucketGmuds(gmuds, { escopoEssencial: escopoEssencialAtivo(state) }), [gmuds, state]);
   const buildGmudData = (lista: Gmud[]) => {
     const items = lista.map((g) => computeGmud(g, gmudInput));
     const totals = items.reduce(
@@ -1052,7 +1054,7 @@ export default function Detalhamento() {
       const gerOperation = gerenciaisDe("Operation");
       if (gerOperation.length > 0) {
         rotinasGrupos.push({
-          titulo: `Rotinas Gerenciais Selbetti — Smart Operation (${gerOperation.length})`,
+          titulo: `Rotinas Gerenciais Selbetti — ${rotuloOperation(state)} (${gerOperation.length})`,
           items: gerOperation.map(rotinaToSlide),
         });
       }
@@ -1750,7 +1752,7 @@ export default function Detalhamento() {
 
           {rotinasOp.length > 0 && (
             <>
-              <SubTitle className="mt-4">Rotinas Técnicas Preventivas — Smart Operation ({rotinasOp.length})</SubTitle>
+              <SubTitle className="mt-4">Rotinas Técnicas Preventivas — {rotuloOperation(state)} ({rotinasOp.length})</SubTitle>
               <RoutineList items={rotinasOp} accent="silver" />
             </>
           )}
@@ -2049,7 +2051,7 @@ export default function Detalhamento() {
                   {blocos.map((b) => (
                     <div key={b.k} className="rounded-lg border bg-background/70 p-3">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-foreground/80 mb-1.5">
-                        {CAMADA_LABEL[b.k]}
+                        {b.k === "operation" ? rotuloOperation(state) : CAMADA_LABEL[b.k]}
                       </p>
                       <ul className="space-y-1 text-[11px] text-muted-foreground leading-snug">
                         {b.items.map((t, i) => (

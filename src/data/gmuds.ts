@@ -38,6 +38,8 @@ export interface Gmud {
   frequencia: GmudFrequencia;
   chamadosMes: number;
   cac: number;
+  /** Faz parte do escopo Essencial (ausente = false). */
+  essencial?: boolean;
 }
 
 const g = (
@@ -62,12 +64,12 @@ const g = (
 };
 
 export const GMUDS_DEFAULT: Gmud[] = [
-  g("gmud-1", "Padrão", "Aplicação de patches/atualizações pré-aprovadas", "Baixa", "Operation", "Semanal"),
+  { ...g("gmud-1", "Padrão", "Aplicação de patches/atualizações pré-aprovadas", "Baixa", "Operation", "Semanal"), essencial: true },
   g("gmud-2", "Padrão", "Reinicialização programada de serviços", "Baixa", "Operation", "Quinzenal"),
   g("gmud-3", "Normal", "Mudança de configuração em servidores", "Média", "Operation", "Quinzenal"),
   g("gmud-4", "Normal", "Atualização de regras de Firewall", "Média", "Performance", "Mensal"),
   g("gmud-5", "Normal", "Implantação de nova aplicação ou serviço", "Alta", "Performance", "Bimestral"),
-  g("gmud-6", "Emergencial", "Correção crítica de incidente em produção", "Alta", "Ambas", "Bimestral"),
+  { ...g("gmud-6", "Emergencial", "Correção crítica de incidente em produção", "Alta", "Ambas", "Bimestral"), essencial: true },
 ];
 
 // =====================================================================
@@ -121,7 +123,9 @@ export function computeGmud(g: Gmud, input: GmudCostInput): GmudComputed {
 }
 
 /** "Ambas" entra no bucket Operation (camada mais baixa que paga a GMUD). */
-export function bucketGmuds(gmuds: Gmud[]) {
+export function bucketGmuds(todas: Gmud[], opts?: { escopoEssencial?: boolean }) {
+  // Escopo Essencial: só as GMUDs marcadas; sem opts, comportamento de sempre.
+  const gmuds = opts?.escopoEssencial ? todas.filter((g) => g.essencial) : todas;
   return {
     operation: gmuds.filter((g) => g.oferta === "Operation" || g.oferta === "Ambas"),
     performance: gmuds.filter((g) => g.oferta === "Performance"),

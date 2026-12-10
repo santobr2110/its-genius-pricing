@@ -1,5 +1,7 @@
+import { invEscopo, escopoEssencialAtivo } from "@/lib/ambienteSelbetti";
 import { useMemo, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ServerCog, Sparkles, GitBranch, Plus, Trash2, ArrowLeftRight } from "lucide-react";
 import { Pencil, Check, X } from "lucide-react";
 import BackHomeButton from "@/components/BackHomeButton";
@@ -225,12 +227,21 @@ function GmudDistribuicaoPanel() {
 
 export default function GestaoTI() {
   const { state: itsm, update: updateItsm } = useITSMContext();
+  // Filtro "Somente Essencial" (na URL, para sobreviver a recarga e link).
+  const [busca, setBusca] = useSearchParams();
+  const soEssencial = busca.get("essencial") === "1";
+  const alternarSoEssencial = (v: boolean) => {
+    const prox = new URLSearchParams(busca);
+    if (v) prox.set("essencial", "1"); else prox.delete("essencial");
+    setBusca(prox, { replace: true });
+  };
   const inventario: InventarioCounts = {
     qtdServidores: itsm.qtdServidores,
     qtdAtivosRede: itsm.qtdAtivosRede,
     qtdBancosDados: itsm.qtdBancosDados,
     qtdSistemas: itsm.qtdSistemas,
     qtdAmbientesCloud: itsm.qtdAmbientesCloud ?? 0,
+    ...invEscopo(itsm),
   };
   const complexFlags: ComplexFlags = {
     complexVirtualizacaoCluster: itsm.complexVirtualizacaoCluster,
@@ -692,6 +703,10 @@ export default function GestaoTI() {
           </CardHeader>
           <CardContent>
             <EscalaRotinasPanel />
+            <div className="flex items-center gap-2 py-2">
+              <Switch id="filtro-essencial" checked={soEssencial} onCheckedChange={alternarSoEssencial} />
+              <Label htmlFor="filtro-essencial" className="text-xs">Somente Essencial</Label>
+            </div>
             <Tabs defaultValue="Operation">
               <TabsList>
               {OFERTAS.map((o) => (
@@ -705,7 +720,7 @@ export default function GestaoTI() {
               </TabsList>
 
               {OFERTAS.map((oferta) => {
-                const filtered = rotinas.filter((r) => r.oferta === oferta);
+                const filtered = rotinas.filter((r) => r.oferta === oferta && (!soEssencial || r.essencial));
                 const renderGrupos = (lista: Rotina[]) => {
                   const grupos = groupBy(lista, (r) => r.grupo);
                   const nomes = Object.keys(grupos).sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -826,12 +841,13 @@ export default function GestaoTI() {
                       <TableHead className="w-[130px]">Complexidade</TableHead>
                       <TableHead className="w-[140px]">Oferta</TableHead>
                       <TableHead className="w-[130px]">Frequência</TableHead>
+                      <TableHead className="w-[90px] text-center">Essencial</TableHead>
                       <TableHead className="w-[130px]">Chamados/mês</TableHead>
                       <TableHead className="w-[60px]"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {gmuds.map((g) => (
+                    {gmuds.filter((g) => !soEssencial || g.essencial).map((g) => (
                       <TableRow key={g.id}>
                         <TableCell>
                           <Select
@@ -900,6 +916,13 @@ export default function GestaoTI() {
                             </SelectContent>
                           </Select>
                         </TableCell>
+                        <TableCell className="text-center">
+                          <Checkbox
+                            checked={!!g.essencial}
+                            aria-label={`Essencial: ${g.descricao}`}
+                            onCheckedChange={(v) => updateGmud(g.id, { essencial: v === true || undefined })}
+                          />
+                        </TableCell>
                         <TableCell>
                           <div className="h-8 flex items-center justify-end pr-2 text-sm tabular-nums text-muted-foreground">
                             {g.chamadosMes.toFixed(2)}
@@ -919,7 +942,7 @@ export default function GestaoTI() {
                       </TableRow>
                     ))}
                     <TableRow className="bg-muted/40">
-                      <TableCell colSpan={5} className="font-semibold">Total</TableCell>
+                      <TableCell colSpan={6} className="font-semibold">Total</TableCell>
                       <TableCell className="tabular-nums font-bold">
                         {gmudTotals.totalChamados.toFixed(1)}
                       </TableCell>
@@ -1278,6 +1301,26 @@ function RotinaGroupCards({
                     />
                     <span className="text-[10px] text-muted-foreground" title="Cobrada em separado e não desconta horas N3 contratadas">
                       Gerencial
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 pl-2 border-l">
+                    <Switch
+                      checked={!!r.essencial}
+                      aria-label="Essencial"
+                      onCheckedChange={(v) => onUpdate(r.id, { essencial: v || undefined })}
+                    />
+                    <span className="text-[10px] text-muted-foreground" title="Faz parte do escopo Essencial (ambiente Selbetti + Operation)">
+                      Essencial
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 pl-2 border-l">
+                    <Switch
+                      checked={!!r.somenteAmbienteSelbetti}
+                      aria-label="Só amb. Selbetti"
+                      onCheckedChange={(v) => onUpdate(r.id, { somenteAmbienteSelbetti: v || undefined })}
+                    />
+                    <span className="text-[10px] text-muted-foreground" title="Só é cobrada em cotações com ambiente fornecido pela Selbetti">
+                      Só amb. Selbetti
                     </span>
                   </div>
                 </div>

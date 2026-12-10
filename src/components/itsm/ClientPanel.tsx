@@ -10,7 +10,7 @@ import { usePersistentState } from "@/hooks/usePersistentState";
 import { ROTINAS_DEFAULT, type Rotina, type ComplexFlagKey } from "@/data/rotinas";
 import { useMemo } from "react";
 import { Switch } from "@/components/ui/switch";
-import { alternarAmbienteSelbetti, limitarCriticidade, CRITICIDADE_MAX_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
+import { alternarAmbienteSelbetti, limitarCriticidade, escopoCompativel, CRITICIDADE_MAX_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
 
 interface Props {
   state: ITSMState;
@@ -57,6 +57,8 @@ export default function ClientPanel({ state, update, results }: Props) {
     const prox = alternarAmbienteSelbetti(nivel, ligar);
     update("ambienteSelbetti", prox.ambienteSelbetti);
     if (prox.criticidadeNivel !== nivel) update("criticidadeNivel", prox.criticidadeNivel);
+    // Essencial tem teto no Operation: com Performance/Enterprise ativos, a cotação segue Completa.
+    if (ligar && escopoCompativel(state) !== (state.escopoGestao ?? "completa")) update("escopoGestao", "completa");
   };
   // Cores por nível: verde → amarelo → vermelho
   const coresNivel = ["#16a34a", "#84cc16", "#eab308", "#f97316", "#dc2626"];

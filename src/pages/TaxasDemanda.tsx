@@ -323,12 +323,20 @@ export default function TaxasDemanda() {
               { label: "Smart Monitor — Acionamento N3", minKey: "horasN3MonitorMin", maxKey: "horasN3MonitorMax" },
               { label: "Smart Flow — Acionamento N3", minKey: "horasN3FlowMin", maxKey: "horasN3FlowMax" },
               { label: "Smart Operation", minKey: "horasN3OperationMin", maxKey: "horasN3OperationMax" },
+              { label: "Smart Operation — Escopo Essencial", minKey: "horasN3EssencialMin", maxKey: "horasN3EssencialMax", provisorio: true },
               { label: "Smart Performance", minKey: "horasN3PerformanceMin", maxKey: "horasN3PerformanceMax" },
               { label: "Smart Operation — Horas de Melhoria", minKey: "horasMelhoriaOpMin", maxKey: "horasMelhoriaOpMax" },
               { label: "Smart Performance — Horas de Melhoria", minKey: "horasMelhoriaPerfMin", maxKey: "horasMelhoriaPerfMax" },
             ] as const).map((row) => (
               <div key={row.label} className="grid grid-cols-1 md:grid-cols-[1fr_140px_140px] gap-3 items-center p-3 rounded-lg border bg-card">
-                <p className="text-sm font-semibold text-foreground">{row.label}</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {row.label}
+                  {"provisorio" in row && (
+                    <span className="ml-2 inline-block rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                      valor provisório — aguardando calibração de Operações
+                    </span>
+                  )}
+                </p>
                 <div className="space-y-1">
                   <Label className="text-xs text-muted-foreground">Mínimo (h/mês)</Label>
                   <Input

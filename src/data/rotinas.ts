@@ -81,6 +81,10 @@ export interface InventarioCounts {
   qtdSistemas: number; // Firewall
   /** Ambientes de nuvem pública sob gestão; ausente = 0. */
   qtdAmbientesCloud?: number;
+  /** Escopo Essencial ativo na cotação: só rotinas `essencial` entram. */
+  escopoEssencial?: boolean;
+  /** Cotação em ambiente fornecido pela Selbetti. */
+  ambienteSelbetti?: boolean;
 }
 
 export type ComplexFlagKey =
@@ -120,6 +124,9 @@ export function rotinaMultiplicador(
   inv: InventarioCounts,
   complex: ComplexFlags,
 ): number {
+  // Escopo: só remove rotinas, nunca força a entrada.
+  if (r.somenteAmbienteSelbetti && !inv.ambienteSelbetti) return 0;
+  if (inv.escopoEssencial && !r.essencial) return 0;
   if (r.oferta === "Performance" && r.complexidade === "Complexo" && r.complexFlag) {
     return complex[r.complexFlag] ? 1 : 0;
   }
@@ -198,6 +205,10 @@ export interface Rotina {
   /** Quando true, a rotina é uma "Gerencial Selbetti": cobrada à parte na
    *  oferta vinculada (`oferta`) e NÃO desconta horas N3 contratadas. */
   gerencial?: boolean;
+  /** Faz parte do escopo Essencial (ausente = false). */
+  essencial?: boolean;
+  /** Só é cobrada quando a cotação tem `ambienteSelbetti` (ausente = false). */
+  somenteAmbienteSelbetti?: boolean;
 }
 
 /**
@@ -265,14 +276,23 @@ export function ajustarRotinasCloud<T extends Partial<Rotina>>(lista: T[]): T[] 
   return mudou ? out : lista;
 }
 
+/** Rotina do escopo Essencial. */
+const ess = (x: Rotina): Rotina => ({ ...x, essencial: true });
+/** Rotina do Essencial que só existe em ambiente fornecido pela Selbetti. */
+const sel = (x: Rotina): Rotina => ({ ...x, essencial: true, somenteAmbienteSelbetti: true });
+
 const ROTINAS_SEMENTE: Rotina[] = [
   r("aud-1", "Auditoria", "Auditoria Rotinas/CAC", "Operation", "Ambiente", false, "Quinzenal"),
   r("bkp-1", "Backup", "Segurança do ambiente/ferramenta de backup", "Performance", "Ambiente", false, "Semestral"),
-  r("bkp-2", "Backup", "Validação do Backup", "Operation", "Ambiente", false, "Bimestral"),
-  r("bkp-3", "Backup", "Health Check", "Operation", "Ambiente", true, "Semanal"),
+  ess(r("bkp-2", "Backup", "Validação do Backup", "Operation", "Ambiente", false, "Bimestral")),
+  ess(r("bkp-3", "Backup", "Health Check", "Operation", "Ambiente", true, "Semanal")),
+  sel(r("bkp-4", "Backup", "Teste de restore amostral", "Operation", "Ambiente", false, "Trimestral")),
+  sel(r("fin-1", "FinOps", "Relatório de consumo e custo do ambiente", "Operation", "Ambiente", false, "Mensal")),
+  sel(r("fin-2", "FinOps", "Identificação de recursos ociosos e rightsizing básico", "Operation", "Ambiente", false, "Trimestral")),
+  sel(r("so-1", "Atualizações de SO", "Avaliação e planejamento de patches de SO", "Operation", "Servidor (Ambiente)", false, "Mensal")),
   r("av-1", "Antivírus", "Health Check", "Operation", "Ambiente", false, "Mensal"),
   r("av-2", "Antivírus", "Revisão da política da ferramenta", "Performance", "Ambiente", false, "Trimestral"),
-  r("ito-1", "Book ITO", "Apresentação Book ITO", "Operation", "Ambiente", true, "Mensal"),
+  ess(r("ito-1", "Book ITO", "Apresentação Book ITO", "Operation", "Ambiente", true, "Mensal")),
   r("bd-1", "Banco de Dados", "Análise da Instância", "Operation", "Por Banco", false, "Mensal"),
   r("bd-2", "Banco de Dados", "Análise de segurança da Instância", "Performance", "Por Banco", false, "Trimestral"),
   r("bd-3", "Banco de Dados", "Health check", "Operation", "Por Banco", false, "Semanal"),
@@ -282,11 +302,11 @@ const ROTINAS_SEMENTE: Rotina[] = [
   r("fw-3", "Firewall", "Backup das configurações do Firewall", "Operation", "Por Firewall", false, "Mensal"),
   r("fw-4", "Firewall", "Health Check", "Operation", "Por Firewall", false, "Quinzenal"),
   r("cl-1", "Cloud", "Análise de capacidade cloud", "Performance", "Por Ambiente", false, "Semestral"),
-  r("cl-2", "Cloud", "Health check da tecnologia", "Operation", "Por Ambiente", false, "Semanal"),
+  ess(r("cl-2", "Cloud", "Health check da tecnologia", "Operation", "Por Ambiente", false, "Semanal")),
   r("net-1", "Network", "Switches | Health Check", "Operation", "Por Ativo de Rede", false, "Mensal"),
-  r("lnx-1", "Sistema Operacional Linux", "Health Check", "Operation", "Servidor (Ambiente)", true, "Semanal"),
+  ess(r("lnx-1", "Sistema Operacional Linux", "Health Check", "Operation", "Servidor (Ambiente)", true, "Semanal")),
   r("win-1", "Sistema Operacional Windows", "Análise de segurança/compliance do Active Directory (AD)", "Operation", "Servidor (Ambiente)", false, "Mensal"),
-  r("win-2", "Sistema Operacional Windows", "Health Check", "Operation", "Servidor (Ambiente)", true, "Semanal"),
+  ess(r("win-2", "Sistema Operacional Windows", "Health Check", "Operation", "Servidor (Ambiente)", true, "Semanal")),
   r("pro-1", "Protheus", "Análise de processos críticos do ambiente", "Performance", "Ambiente", false, "Semestral"),
   r("pro-2", "Protheus", "Avaliar ciclo de vida PROTHEUS", "Performance", "Ambiente", false, "Semestral"),
   r("pro-3", "Protheus", "Avaliar Lib", "Performance", "Ambiente", false, "Trimestral"),

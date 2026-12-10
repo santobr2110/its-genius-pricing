@@ -90,6 +90,9 @@ export interface ITSMState {
   horasN3MonitorManutMax: number;
   horasN3OperationMin: number;
   horasN3OperationMax: number;
+  /** Limites de horas N3 do Operation no escopo Essencial (provisórios, aguardando Operações). */
+  horasN3EssencialMin: number;
+  horasN3EssencialMax: number;
   horasN3PerformanceMin: number;
   horasN3PerformanceMax: number;
   // Limites de Horas de Melhoria (subdivisão da sobra de N3) por camada
@@ -109,6 +112,8 @@ export interface ITSMState {
   criticidadeNivel: number;
   /** Marca da cotação: cloud/infra fornecida pela Selbetti. Não entra em nenhum cálculo. */
   ambienteSelbetti: boolean;
+  /** Escopo de gestão do Operation; só vale via `escopoEssencialAtivo`. */
+  escopoGestao: "completa" | "essencial";
   criticidadeEscala: number[];
   // Complexidade do ambiente (flags)
   complexVirtualizacaoCluster: boolean;
@@ -322,6 +327,8 @@ const DEFAULTS: ITSMState = {
   horasN3MonitorManutMax: 40,
   horasN3OperationMin: 10,
   horasN3OperationMax: 30,
+  horasN3EssencialMin: 4,
+  horasN3EssencialMax: 20,
   horasN3PerformanceMin: 20,
   horasN3PerformanceMax: 40,
   horasMelhoriaOpMin: 0,
@@ -336,6 +343,7 @@ const DEFAULTS: ITSMState = {
   qtdProxysMonitorMax: 5,
   criticidadeNivel: 2,
   ambienteSelbetti: false,
+  escopoGestao: "completa",
   criticidadeEscala: [-0.3, -0.15, 0, 0.15, 0.3],
   complexVirtualizacaoCluster: false,
   complexBancoDadosHA: false,

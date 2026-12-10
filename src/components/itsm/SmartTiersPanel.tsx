@@ -1,3 +1,4 @@
+import { invEscopo, escopoEssencialAtivo, limitesHorasN3Operation, type EscopoGestao } from "@/lib/ambienteSelbetti";
 import Can from "@/components/auth/Can";
 import NovaPrecificacaoButton from "@/components/NovaPrecificacaoButton";
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
@@ -415,13 +416,29 @@ export default function SmartTiersPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.tierFlow, state.horasN3FlowManutMin, state.horasN3FlowMin, state.horasN3FlowManutMax, state.horasN3FlowMax, state.qtdProxysMonitorMax]);
 
+  // Escopo Essencial (ambiente Selbetti + Operation): teto de camadas e faixa própria de horas N3.
+  const essencialAtivo = escopoEssencialAtivo(state);
+  const limN3Op = limitesHorasN3Operation(state);
   useEffect(() => {
     if (!state.tierOperation || state.tierPerformance) return;
-    if ((state.horasN3Mensais || 0) < (state.horasN3OperationMin || 0)) {
-      update("horasN3Mensais", state.horasN3OperationMin as any);
-    }
+    const h = state.horasN3Mensais || 0;
+    if (h < (limN3Op.min || 0)) update("horasN3Mensais", limN3Op.min as any);
+    // O máximo só é imposto no Essencial; no Completa vale a regra de sempre.
+    else if (essencialAtivo && h > limN3Op.max) update("horasN3Mensais", limN3Op.max as any);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.tierOperation, state.tierPerformance, state.horasN3OperationMin]);
+  }, [state.tierOperation, state.tierPerformance, limN3Op.min, limN3Op.max, essencialAtivo]);
+  const escolherEscopo = (v: EscopoGestao) => {
+    update("escopoGestao", v);
+    const lim = limitesHorasN3Operation({ ...state, escopoGestao: v });
+    const h = state.horasN3Mensais || 0;
+    if (v === "essencial") {
+      // Teto do Essencial: Performance e Enterprise saem (e não voltam sozinhos).
+      if (state.tierPerformance) update("tierPerformance", false as any);
+      if (state.tierEnterprise) update("tierEnterprise", false as any);
+    }
+    const alvo = Math.min(lim.max, Math.max(lim.min, h));
+    if (alvo !== h) update("horasN3Mensais", alvo as any);
+  };
 
   useEffect(() => {
     if (!state.tierPerformance) return;
@@ -437,6 +454,7 @@ export default function SmartTiersPanel() {
     qtdBancosDados: state.qtdBancosDados,
     qtdSistemas: state.qtdSistemas,
     qtdAmbientesCloud: state.qtdAmbientesCloud ?? 0,
+    ...invEscopo(state),
   };
   const complexFlags: ComplexFlags = {
     complexVirtualizacaoCluster: state.complexVirtualizacaoCluster,
@@ -750,7 +768,7 @@ export default function SmartTiersPanel() {
     percN2: state.percGmudN2 ?? 70,
     percN3: state.percGmudN3 ?? 30,
   };
-  const gmudBuckets = useMemo(() => bucketGmuds(gmuds), [gmuds]);
+  const gmudBuckets = useMemo(() => bucketGmuds(gmuds, { escopoEssencial: escopoEssencialAtivo(state) }), [gmuds, state]);
   const gmudOperation = useMemo(() => {
     const items = gmudBuckets.operation.map((g) => computeGmud(g, gmudInput));
     const totals = items.reduce(
@@ -931,13 +949,16 @@ export default function SmartTiersPanel() {
             // Bloqueios de dependência:
             // Cadeia de dependência: Monitor ← Flow ← Operation ← Performance
             // Uma camada fica bloqueada quando qualquer camada superior estiver ativa.
-            const locked =
+            const lockedDep =
               (t.id === "tierMonitor" && (state.tierFlow || state.tierOperation || state.tierPerformance)) ||
               (t.id === "tierFlow" && (state.tierOperation || state.tierPerformance)) ||
               (t.id === "tierOperation" && state.tierPerformance);
+            const foraDoEssencial = essencialAtivo && (t.id === "tierPerformance" || t.id === "tierEnterprise");
+            const locked = lockedDep || foraDoEssencial;
             return (
               <label
                 key={t.id}
+                title={foraDoEssencial ? "Indisponível no escopo Essencial. Use o escopo Completa." : undefined}
                 className={`flex items-start gap-3 rounded-lg border p-3 transition-colors ${
                   t.available && !locked ? "cursor-pointer hover:bg-muted/40" : "opacity-70 cursor-not-allowed"
                 } ${isSel ? (t.selectedClass ?? "border-primary bg-primary/5") : ""}`}
@@ -960,6 +981,8 @@ export default function SmartTiersPanel() {
                     }
                     // Smart Performance exige Smart Monitor + Flow + Operation ativos
                     if (t.id === "tierPerformance" && next) {
+                      // Essencial tem teto no Operation: com Performance, o escopo volta a Completa.
+                      if (state.escopoGestao === "essencial") update("escopoGestao", "completa");
                       if (!state.tierMonitor) update("tierMonitor", true as any);
                       if (!state.tierFlow) update("tierFlow", true as any);
                       if (!state.tierOperation) update("tierOperation", true as any);
@@ -983,6 +1006,7 @@ export default function SmartTiersPanel() {
                     {locked && t.id === "tierMonitor" && " · obrigatório com Smart Flow"}
                     {locked && t.id === "tierFlow" && " · obrigatório com Smart Operation"}
                     {locked && t.id === "tierOperation" && " · obrigatório com Smart Performance"}
+                    {foraDoEssencial && " · Indisponível no escopo Essencial. Use o escopo Completa."}
                   </p>
                 </div>
                 {t.alias && (() => {
@@ -1522,6 +1546,31 @@ export default function SmartTiersPanel() {
                 {` · N3 ${state.percN3}%`}
               </span>
             </div>
+            {state.ambienteSelbetti && state.tierOperation && (
+              <div className="rounded-lg border bg-background px-3 py-2 space-y-1.5">
+                <Label className="text-[11px] font-semibold text-foreground">Escopo de gestão</Label>
+                <RadioGroup
+                  value={essencialAtivo ? "essencial" : "completa"}
+                  onValueChange={(v) => escolherEscopo(v as EscopoGestao)}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+                >
+                  <label htmlFor="escopo-completa" className="flex items-start gap-2 rounded border p-2 cursor-pointer">
+                    <RadioGroupItem value="completa" id="escopo-completa" className="mt-0.5" />
+                    <span className="text-[11px] leading-snug">
+                      <strong className="block text-foreground">Completa</strong>
+                      <span className="text-muted-foreground">Catálogo completo de rotinas por tecnologia.</span>
+                    </span>
+                  </label>
+                  <label htmlFor="escopo-essencial" className="flex items-start gap-2 rounded border p-2 cursor-pointer">
+                    <RadioGroupItem value="essencial" id="escopo-essencial" className="mt-0.5" />
+                    <span className="text-[11px] leading-snug">
+                      <strong className="block text-foreground">Essencial</strong>
+                      <span className="text-muted-foreground">Gestão até o sistema operacional: FinOps básico, atualizações de SO, gestão de backup e health checks. Aplicações monitoradas e notificadas, sem tratamento. Teto de serviço equivalente ao de um provedor de nuvem.</span>
+                    </span>
+                  </label>
+                </RadioGroup>
+              </div>
+            )}
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div className="flex justify-between rounded border bg-background px-2 py-1.5">
                 <span className="text-muted-foreground">N1</span>
@@ -1649,10 +1698,10 @@ export default function SmartTiersPanel() {
                 <span className="text-xs font-semibold">{formatNumber(state.horasN3Mensais)}h/mês</span>
               </div>
               <Slider
-                value={[Math.min(state.horasN3OperationMax, Math.max(state.horasN3OperationMin, state.horasN3Mensais || state.horasN3OperationMin))]}
+                value={[Math.min(limN3Op.max, Math.max(limN3Op.min, state.horasN3Mensais || limN3Op.min))]}
                 onValueChange={([v]) => update("horasN3Mensais", v)}
-                min={state.horasN3OperationMin}
-                max={state.horasN3OperationMax}
+                min={limN3Op.min}
+                max={limN3Op.max}
                 step={1}
               />
 

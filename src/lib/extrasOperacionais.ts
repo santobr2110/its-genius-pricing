@@ -1,3 +1,4 @@
+import { invEscopo, escopoEssencialAtivo } from "@/lib/ambienteSelbetti";
 import { composicaoSmartITO, percsFromState } from "@/lib/pricing/cascata";
 import type { ITSMState, ITSMResults } from "@/hooks/useITSMCalculator";
 import {
@@ -50,6 +51,7 @@ export function computeExtrasOperacionais(
     qtdBancosDados: state.qtdBancosDados,
     qtdSistemas: state.qtdSistemas,
     qtdAmbientesCloud: state.qtdAmbientesCloud ?? 0,
+    ...invEscopo(state),
   };
   const complexFlags = COMPLEX_FLAG_KEYS.reduce((acc, k) => {
     acc[k] = (state as unknown as Record<string, boolean>)[k] || false;
@@ -99,7 +101,7 @@ export function computeExtrasOperacionais(
     percN2: state.percGmudN2 ?? 70,
     percN3: state.percGmudN3 ?? 30,
   };
-  const buckets = bucketGmuds(gmuds);
+  const buckets = bucketGmuds(gmuds, { escopoEssencial: escopoEssencialAtivo(state) });
   const sumGmud = (lista: Gmud[]) =>
     lista.reduce((acc, g) => acc + computeGmud(g, gmudInput).custo, 0);
   const custoGmudOperation = state.tierOperation ? sumGmud(buckets.operation) : 0;

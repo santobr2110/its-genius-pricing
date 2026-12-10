@@ -63,6 +63,7 @@ export const CLIENT_PROFILE_CALCULATOR_FIELDS: ReadonlySet<string> = new Set([
   "obsM4Apm",
   // Marca "ambiente fornecido pela Selbetti" — dado da cotação
   "ambienteSelbetti",
+  "escopoGestao",
   "fiscalITO",
   "irpjCsllPerc",
   "obsNvpsMedido",
