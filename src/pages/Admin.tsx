@@ -40,7 +40,7 @@ import DefaultsAdminTab from "@/components/admin/DefaultsAdminTab";
 import {
   Loader2, Plus, KeyRound, Trash2, ArrowLeft, ShieldCheck, Timer, GraduationCap, Pencil, Save,
   ChevronRight, Layers, Package, Settings2, Server, Cloud, Activity, Calculator,
-  RotateCcw, Trash, Headset } from "lucide-react";
+  RotateCcw, Trash, Headset, DatabaseBackup } from "lucide-react";
 import type { PermissionKey } from "@/lib/permissions";
 
 type PermEntry = {
@@ -132,6 +132,12 @@ const PERMISSION_TREE: GroupNode[] = [
         id: "smart-service-desk", name: "Smart Service Desk", accessKey: "page.sd.view", icon: Headset,
         categories: [
           { id: "sd", name: "Permissões", keys: ["page.sd.quote", "page.sd.proposal", "page.sd.params", "page.sd.admin", "page.sd.approve"] },
+        ],
+      },
+      {
+        id: "smart-flow-backup", name: "Smart Flow · Gestão de Backup", accessKey: "page.bkp.view", icon: DatabaseBackup,
+        categories: [
+          { id: "bkp", name: "Permissões", keys: ["page.bkp.admin"] },
         ],
       },
     ],
@@ -1279,6 +1285,7 @@ const OFFERING_LABELS: Record<string, string> = {
   "smart-ito": "Smart ITO",
   "pacote-horas": "Pacote de Horas",
   "smart-service-desk": "Smart Service Desk",
+  "smart-flow-backup": "Smart Flow · Gestão de Backup",
   bodyshop: "Bodyshop",
   "subscricoes-zabbix": "Subscrições Zabbix",
   "consultivo-sre": "Pacotes Consultivos Zabbix SRE",

@@ -78,6 +78,13 @@ export const GROUPS: GroupDef[] = [
         routePrefix: "/smart-service-desk",
         routes: ["/smart-service-desk"],
       },
+      {
+        slug: "smart-flow-backup",
+        name: "Smart Flow · Gestão de Backup",
+        status: "active",
+        routePrefix: "/smart-flow-backup",
+        routes: ["/smart-flow-backup"],
+      },
     ],
   },
   { slug: "datacenter",     name: "Datacenter",     status: "coming_soon", route: "/datacenter",     offerings: [] },
@@ -161,6 +168,11 @@ export const PACOTE_HORAS_ACCESS_KEY = offeringAccessKey("ito", "pacote-horas");
 export const SMART_SERVICE_DESK_NS = dataNamespace("ito", "smart-service-desk");
 /** Simetria apenas: o gate do Smart Service Desk é page.sd.view. */
 export const SMART_SERVICE_DESK_ACCESS_KEY = offeringAccessKey("ito", "smart-service-desk");
+/** Smart Flow · Gestão de Backup: modalidade do Flow com tela própria (não é 6ª oferta ITO). */
+export const SMART_FLOW_BACKUP_NS = dataNamespace("ito", "smart-flow-backup");
+export const SMART_FLOW_BACKUP_ACCESS_KEY = offeringAccessKey("ito", "smart-flow-backup");
+/** Gate do Smart Flow · Gestão de Backup: permissão própria page.bkp.view. */
+export const SMART_FLOW_BACKUP_GATE = "page.bkp.view";
 export const BODYSHOP_ACCESS_KEY = offeringAccessKey("ito", "bodyshop");
 export const TREINAMENTO_ACCESS_KEY = offeringAccessKey("observabilidade", "treinamento");
 /** Gate do Treinamento (Fase 5): permissão própria page.trn.view. */

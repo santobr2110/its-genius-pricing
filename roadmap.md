@@ -1,3 +1,9 @@
+# Smart Flow · Gestão de Backup
+- [x] C1: rota, permissões, parâmetros, rotinas, motor, Configurador, Resumo e Configurações (10/12/2026). IR/CSLL central por decisão do usuário.
+- [ ] C2: cotações salvas, aprovação, Financeiro e proposta. Aguarda o documento da fase C2.
+- [ ] Calibrar com Operações os parâmetros e rotinas "a confirmar" (pesos, taxa de chamados, custos por hora, piso mensal, seis rotinas).
+- [ ] Produto fiscal próprio do Backup: hoje usa o vínculo de Flow.M1 do Smart ITO (código provisório TMP-...). Aguarda decisão do usuário.
+
 # Smart ITO — Escopo Essencial (Bloco B)
 - [x] Código: estado, regra única em rotinaMultiplicador/bucketGmuds, seletor de escopo, teto de camadas, horas N3 4–20, Gestão de TI, relatórios; 573 testes passando.
 - [x] Catálogo central gravado em 10/12/2026 após a publicação do app: rotinas v5 (7 marcadas como essenciais + bkp-4, fin-1, fin-2, so-1 só em ambiente Selbetti) e mudanças v3 (as duas existentes essenciais), comentário "Escopo Essencial — ambiente Selbetti".

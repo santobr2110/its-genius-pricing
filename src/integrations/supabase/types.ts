@@ -436,6 +436,89 @@ export type Database = {
         }
         Relationships: []
       }
+      bkp_params: {
+        Row: {
+          descricao: string | null
+          key: string
+          label: string
+          ordem: number
+          status: string
+          tipo: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          descricao?: string | null
+          key: string
+          label: string
+          ordem?: number
+          status?: string
+          tipo?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Update: {
+          descricao?: string | null
+          key?: string
+          label?: string
+          ordem?: number
+          status?: string
+          tipo?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      bkp_rotinas: {
+        Row: {
+          abrangencia: string
+          ativo: boolean
+          automatizada: boolean
+          execucoes_mes: number
+          frequencia: string
+          horas_execucao: number
+          id: string
+          nome: string
+          ordem: number
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          abrangencia?: string
+          ativo?: boolean
+          automatizada?: boolean
+          execucoes_mes?: number
+          frequencia?: string
+          horas_execucao?: number
+          id: string
+          nome: string
+          ordem?: number
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          abrangencia?: string
+          ativo?: boolean
+          automatizada?: boolean
+          execucoes_mes?: number
+          frequencia?: string
+          horas_execucao?: number
+          id?: string
+          nome?: string
+          ordem?: number
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       bodyshop_cargo_content: {
         Row: {
           a_confirmar: boolean

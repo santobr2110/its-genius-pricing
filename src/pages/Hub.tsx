@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calculator, Server, Cloud, Activity, ArrowRight, Sparkles, Package, Clock, Users, BriefcaseBusiness, GraduationCap, ShieldCheck, Timer, Headset } from "lucide-react";
+import { Calculator, Server, Cloud, Activity, ArrowRight, Sparkles, Package, Clock, Users, BriefcaseBusiness, GraduationCap, ShieldCheck, Timer, Headset, DatabaseBackup } from "lucide-react";
 import UserMenu from "@/components/auth/UserMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useAuth } from "@/contexts/AuthContext";
@@ -81,6 +81,15 @@ const GROUPS: GroupCard[] = [
         icon: Headset,
         available: true,
         permissionKey: "page.sd.view" as PermissionKey,
+      },
+      {
+        id: "smart-flow-backup",
+        title: "Smart Flow · Gestão de Backup",
+        description: "Gestão do backup do cliente, por servidor protegido",
+        to: "/smart-flow-backup",
+        icon: DatabaseBackup,
+        available: true,
+        permissionKey: "page.bkp.view" as PermissionKey,
       },
     ],
   },

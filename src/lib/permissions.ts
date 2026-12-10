@@ -99,7 +99,10 @@ export type PermissionKey =
   | "page.sd.proposal"
   | "page.sd.params"
   | "page.sd.admin"
-  | "page.sd.approve";
+  | "page.sd.approve"
+  // ITO › Smart Flow · Gestão de Backup
+  | "page.bkp.view"
+  | "page.bkp.admin";
 
 export interface PermissionDef {
   key: PermissionKey;
@@ -114,6 +117,7 @@ export interface PermissionDef {
     | "ITO › Profissionais Alocados"
     | "ITO › Pacote de Horas"
     | "ITO › Smart Service Desk"
+    | "ITO › Smart Flow · Gestão de Backup"
     | "Administração"
     | "Observabilidade › Treinamento"
     | "Observabilidade › Subscrições Zabbix"
@@ -210,6 +214,8 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: "page.sd.params", label: "Ver parâmetros e cadastros do Smart Service Desk", group: "ITO › Smart Service Desk" },
   { key: "page.sd.admin", label: "Administrar parâmetros, rotinas e catálogo do Smart Service Desk", group: "ITO › Smart Service Desk" },
   { key: "page.sd.approve", label: "Aprovar Smart Service Desk abaixo do piso", group: "ITO › Smart Service Desk" },
+  { key: "page.bkp.view", label: "Acessar Smart Flow · Gestão de Backup", group: "ITO › Smart Flow · Gestão de Backup" },
+  { key: "page.bkp.admin", label: "Administrar parâmetros e rotinas do Smart Flow · Gestão de Backup", group: "ITO › Smart Flow · Gestão de Backup" },
 ];
 
 export const PERMISSION_GROUPS = Array.from(new Set(PERMISSIONS.map((p) => p.group)));

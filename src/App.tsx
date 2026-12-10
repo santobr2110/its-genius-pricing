@@ -54,6 +54,10 @@ import SdProposta from "./pages/serviceDesk/Proposta";
 import SdCotacoes from "./pages/serviceDesk/Cotacoes";
 import SdConfiguracoes from "./pages/serviceDesk/Configuracoes";
 import { SdResultado, SdImpostos, SdComissoes } from "./pages/serviceDesk/Financeiro";
+import BkpLayout from "./pages/backup/Layout";
+import BkpConfigurador from "./pages/backup/Configurador";
+import BkpResumo from "./pages/backup/Resumo";
+import BkpConfiguracoes from "./pages/backup/Configuracoes";
 import SreLayout, { SreEmConstrucao } from "./pages/sre/Layout";
 import SreConfiguracoes from "./pages/sre/Configuracoes";
 import SreConfigurador from "./pages/sre/Configurador";
@@ -196,6 +200,11 @@ const App = () => (
                 <Route path="financeiro/impostos" element={<SdImpostos />} />
                 <Route path="financeiro/comissoes" element={<SdComissoes />} />
                 <Route path="configuracoes/*" element={<ProtectedRoute permission="page.sd.params"><SdConfiguracoes /></ProtectedRoute>} />
+              </Route>
+              <Route path="/smart-flow-backup" element={<ProtectedRoute permission="page.bkp.view"><BkpLayout /></ProtectedRoute>}>
+                <Route index element={<BkpConfigurador />} />
+                <Route path="resumo" element={<BkpResumo />} />
+                <Route path="configuracoes" element={<ProtectedRoute permission="page.bkp.admin"><BkpConfiguracoes /></ProtectedRoute>} />
               </Route>
               {/* bodyshop oferta removida */}
               <Route path="/profissionais-alocados" element={<ProtectedRoute group="ito" offering="profissionais-alocados" permission="page.prof.view"><BodyshopLayout /></ProtectedRoute>}>

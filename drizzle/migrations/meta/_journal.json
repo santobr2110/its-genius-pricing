@@ -232,6 +232,13 @@
       "when": 1796128054363,
       "tag": "0033_sd11_janela_noturna_inicio",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796912795956,
+      "tag": "0034_bkp_c1_params_rotinas",
+      "breakpoints": true
     }
   ]
 }
