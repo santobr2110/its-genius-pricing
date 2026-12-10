@@ -27,23 +27,33 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "descricao muito longa (máx 10000 caracteres)" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { data: kb } = await supabase
-      .from("base_conhecimento")
-      .select("tipo, conteudo_texto")
-      .eq("user_id", user.id);
-
-    const cargosTxt = (kb ?? [])
-      .filter((r: any) => r.tipo === "cargos_salarios")
-      .map((r: any) => r.conteudo_texto ?? "")
-      .join("\n");
-    const descTxt = (kb ?? [])
-      .filter((r: any) => r.tipo === "descritivos")
-      .map((r: any) => r.conteudo_texto ?? "")
-      .join("\n\n");
-
-    if (!cargosTxt) {
-      return new Response(JSON.stringify({ error: "Carregue a tabela de cargos e salários antes de usar a IA." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // Cadastro central do BodyShop (o mesmo da tela), lido com a permissão do próprio usuário.
+    const [cargosRes, conteudoRes] = await Promise.all([
+      supabase.from("bodyshop_cargos").select("id, cargo, area, nivel_num, senioridade, salario_c1, salario_c2, salario_c3, salario_c4, salario_c5, salario_c6").eq("ativo", true).order("ordem"),
+      supabase.from("bodyshop_cargo_content").select("cargo_id, descricao, atividades, competencias, formacao, certificacoes"),
+    ]);
+    if (cargosRes.error) {
+      console.error("precificacao-ia cargos", cargosRes.error);
+      return new Response(JSON.stringify({ error: "Não foi possível ler o cadastro de cargos do BodyShop." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+    const cargos = (cargosRes.data ?? []) as any[];
+    if (!cargos.length) {
+      return new Response(JSON.stringify({ error: "Não há cargos ativos no cadastro do BodyShop, ou seu perfil não tem acesso a ele." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const FX = ["c1", "c2", "c3", "c4", "c5", "c6"];
+    const cargosTxt = cargos
+      .map((c) => `id=${c.id} | cargo=${c.cargo} | área=${c.area ?? "-"} | nível=${c.nivel_num} (${c.senioridade}) | ${FX.map((f) => `${f.toUpperCase()}=${c[`salario_${f}`] ?? "-"}`).join(" ")}`)
+      .join("\n");
+    const conteudos = new Map(((conteudoRes.data ?? []) as any[]).map((r) => [r.cargo_id, r]));
+    const descTxt = cargos
+      .map((c) => {
+        const d = conteudos.get(c.id);
+        if (!d) return "";
+        const partes = [d.descricao, d.atividades, d.competencias, d.formacao, d.certificacoes].filter(Boolean).join(" · ");
+        return partes ? `[${c.cargo} — nível ${c.nivel_num}] ${String(partes).slice(0, 1200)}` : "";
+      })
+      .filter(Boolean)
+      .join("\n\n");
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) return new Response(JSON.stringify({ error: "LOVABLE_API_KEY ausente" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -65,6 +75,7 @@ Sua tarefa:
 
 Retorne EXCLUSIVAMENTE um JSON válido, sem texto adicional, com a estrutura:
 {
+  "cargo_id": string,            // id exato da linha escolhida na tabela
   "cargo_identificado": string,
   "area": string,
   "nivel_num": number,           // 1..6
@@ -76,7 +87,7 @@ Retorne EXCLUSIVAMENTE um JSON válido, sem texto adicional, com a estrutura:
   "indice_aderencia": number      // 0..100
 }`;
 
-    const userPrompt = `### TABELA DE CARGOS E SALÁRIOS\n${cargosTxt.slice(0, 20000)}\n\n### DESCRITIVOS DE CARGOS\n${descTxt.slice(0, 20000)}\n\n### DESCRIÇÃO DA VAGA\n${descricao.slice(0, 10000)}`;
+    const userPrompt = `### TABELA DE CARGOS E SALÁRIOS\n${cargosTxt.slice(0, 40000)}\n\n### DESCRITIVOS DE CARGOS\n${descTxt.slice(0, 40000)}\n\n### DESCRIÇÃO DA VAGA\n${descricao.slice(0, 10000)}`;
 
     const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -110,6 +121,17 @@ Retorne EXCLUSIVAMENTE um JSON válido, sem texto adicional, com a estrutura:
     } catch {
       const m = content.match(/\{[\s\S]*\}/);
       parsed = m ? JSON.parse(m[0]) : {};
+    }
+
+    // Confere a sugestão contra o cadastro: nome, nível e salário saem do banco, não da IA.
+    const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const escolhido = cargos.find((c) => c.id === parsed?.cargo_id)
+      ?? cargos.find((c) => norm(c.cargo) === norm(parsed?.cargo_identificado) && c.nivel_num === Number(parsed?.nivel_num));
+    if (escolhido) {
+      const fx = String(parsed.faixa ?? "C3").toLowerCase();
+      parsed = { ...parsed, cargo_id: escolhido.id, cargo_identificado: escolhido.cargo, area: escolhido.area, nivel_num: escolhido.nivel_num, nivel_senioridade: escolhido.senioridade, salario_base: escolhido[`salario_${fx}`] ?? parsed.salario_base };
+    } else {
+      parsed = { ...parsed, cargo_id: null };
     }
 
     return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });

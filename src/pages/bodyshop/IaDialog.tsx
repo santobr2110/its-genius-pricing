@@ -14,9 +14,14 @@ export function BsIaDialog({ open, onOpenChange, cargos, onAdd }: { open: boolea
     setBusy(true);
     try {
       const { data, error } = await supabase.functions.invoke("precificacao-ia", { body: { descricao } });
-      if (error) throw error; if (data?.error) throw new Error(data.error);
+      if (error) {
+        // A função responde com o motivo em português; sem isto o usuário só vê "non-2xx status code".
+        const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(corpo?.error ?? "Não foi possível analisar a descrição agora. Tente novamente.");
+      }
+      if (data?.error) throw new Error(data.error);
       const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-      const cargo = cargos.find(c => norm(c.cargo) === norm(String(data.cargo_identificado ?? "")) && c.nivel_num === Number(data.nivel_num));
+      const cargo = cargos.find(c => c.id === data.cargo_id) ?? cargos.find(c => norm(c.cargo) === norm(String(data.cargo_identificado ?? "")) && c.nivel_num === Number(data.nivel_num));
       if (!cargo) throw new Error("O perfil sugerido não está no cadastro vigente do BodyShop. Selecione um cargo manualmente.");
       const sugerida = String(data.faixa ?? "C3").toLowerCase();
       const faixa = FAIXAS.find(f => f === sugerida && cargo[`salario_${f}`] != null) ?? FAIXAS.find(f => cargo[`salario_${f}`] != null);
