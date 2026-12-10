@@ -5,7 +5,7 @@ import { mesesDoPrazo, formatarPrazo } from "@/lib/prazoContrato";
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
 import { useReformaCBS } from "@/hooks/useReformaCBS";
 import { calcPrecoReforma, fraseReforma } from "@/lib/pricing/reformaTributaria";
-import { obsEfetivos, computeCustoObservabilidadeNiveis, NIVEL_INFO } from "@/lib/custoObservabilidadeNiveis";
+import { obsEfetivos, computeCustoObservabilidadeNiveis, NIVEL_INFO, rotuloNivelObs, obsM4Ativo, LINHA_ESCOPO_M4 } from "@/lib/custoObservabilidadeNiveis";
 import { useEffect, useMemo, useState } from "react";
 import { useITSMContext } from "@/contexts/ITSMContext";
 import { computeTierPricing, gerencialBucket as gerencialBucketFor } from "@/lib/tierPricing";
@@ -537,9 +537,14 @@ export default function Detalhamento() {
   const [n3AllocHoras] = usePersistentState<[number, number]>("gestao-ti:smartPerf:n3AllocHoras", [0, 0]);
   const [n3Cortes] = usePersistentState<[number, number]>("gestao-ti:smartPerf:n3Cortes", [0, 0]);
   const [escopo] = usePersistentState<EscopoProposicao>(ESCOPO_STORAGE_KEY, ESCOPO_DEFAULT);
-  const [restricoesGerais] = usePersistentState<string[]>(
+  const [restricoesGeraisBase] = usePersistentState<string[]>(
     RESTRICOES_GERAIS_STORAGE_KEY,
     RESTRICOES_GERAIS_DEFAULT,
+  );
+  // Adicional M4 contratado: linha fixa no escopo e na proposta (valor em proposta específica).
+  const restricoesGerais = useMemo(
+    () => (obsM4Ativo(state) ? [...restricoesGeraisBase, LINHA_ESCOPO_M4] : restricoesGeraisBase),
+    [restricoesGeraisBase, state],
   );
   const [itensAdicionaisRaw] = usePersistentState<ItemAdicional[]>(
     ITENS_ADICIONAIS_STORAGE_KEY,
@@ -1344,7 +1349,7 @@ export default function Detalhamento() {
                 {
                   label: "Modelo de monitoramento",
                   value: state.modeloObservabilidade === "niveis"
-                    ? `Observabilidade em níveis — ${state.nivelObservabilidade ?? "M2"}`
+                    ? `Observabilidade em níveis — ${rotuloNivelObs(state)}`
                     : "Monitoramento clássico",
                 },
                 {

@@ -9,7 +9,9 @@ import PrecoReformaInfo from "@/components/PrecoReformaInfo";
 import { computeCustoObservabilidadeNiveis, obsEfetivos, obsHorasLimites } from "@/lib/custoObservabilidadeNiveis";
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
-import { NIVEL_INFO, PISO_NIVEL_POR_CAMADA, nivelAbaixoDoPiso, type NivelObservabilidade } from "@/lib/custoObservabilidadeNiveis";
+import { NIVEL_INFO, NIVEIS_BASE, PISO_NIVEL_POR_CAMADA, nivelAbaixoDoPiso, type NivelObservabilidade } from "@/lib/custoObservabilidadeNiveis";
+import { Switch } from "@/components/ui/switch";
+import { isPresetActive } from "@/lib/activePreset";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -222,22 +224,43 @@ export default function SmartTiersPanel() {
     const dom = state.tierEnterprise ? "Enterprise" : state.tierPerformance ? "Performance" : state.tierOperation ? "Operation" : state.tierFlow ? "Flow" : camada;
     const piso = PISO_NIVEL_POR_CAMADA[dom];
     const abaixo = nivelAbaixoDoPiso(nv, piso);
+    // M4 como base só existe em cotações antigas: o preço fica como está.
+    const baseLegada = nv === "M4";
+    const travado = baseLegada && isPresetActive();
+    const idM4 = `obs-m4-apm-${camada}`;
     return (
       <div className="rounded-lg border bg-background px-3 py-2 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <Label className="text-[11px] font-semibold text-foreground">Nível de observabilidade contratado</Label>
-          <Select value={nv} onValueChange={(v) => update("nivelObservabilidade", v as NivelObservabilidade)}>
+          <Label className="text-[11px] font-semibold text-foreground">Nível de observabilidade (base)</Label>
+          <Select value={nv} disabled={travado} onValueChange={(v) => update("nivelObservabilidade", v as NivelObservabilidade)}>
             <SelectTrigger className="h-8 w-[300px] text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {(["M1", "M2", "M3", "M4"] as const).map((n) => (
+              {NIVEIS_BASE.map((n) => (
                 <SelectItem key={n} value={n} className="text-xs">
-                  {n} · {NIVEL_INFO[n].titulo}{n === "M4" ? " (fora do modelo por UM)" : ""}
+                  {n} · {NIVEL_INFO[n].titulo}
                 </SelectItem>
               ))}
+              {baseLegada && (
+                <SelectItem value="M4" disabled className="text-xs">M4 (legado — base sem monitoramento por UM)</SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>
         <p className="text-[10px] text-muted-foreground">"{NIVEL_INFO[nv].pergunta}"</p>
+        {baseLegada && (
+          <p role="status" className="rounded border border-destructive/40 bg-destructive/5 px-2 py-1 text-[10px] text-foreground">
+            Esta cotação usa M4 como nível de base, regra anterior. Ao salvar como nova, escolha a base (M1–M3) e marque M4 como adicional.
+          </p>
+        )}
+        <div className="flex items-start justify-between gap-3 border-t pt-1.5">
+          <div className="space-y-0.5">
+            <Label htmlFor={idM4} className="text-[11px] font-semibold text-foreground">M4 · Observabilidade Avançada & APM (adicional)</Label>
+            <p className="text-[10px] text-muted-foreground">
+              Transversal: disponível em qualquer camada. Precificado à parte, fora do valor por UM. Não altera o custo de monitoramento da base.
+            </p>
+          </div>
+          <Switch id={idM4} checked={!!state.obsM4Apm} onCheckedChange={(v) => update("obsM4Apm", v)} />
+        </div>
         {obsCalcView && (
           <div className="grid grid-cols-3 gap-2 pt-1 border-t">
             <div><p className="text-[10px] text-muted-foreground">NVPS {obsCalcView.nvpsOrigem === "medido" ? "medido" : "calculado"}</p><p className="text-xs font-semibold">{formatNumber(obsCalcView.nvpsPrevisto)} · {obsCalcView.porte.nome}</p></div>

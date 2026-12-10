@@ -13,7 +13,7 @@ import { formatBRL, formatNumber } from "@/hooks/useITSMCalculator";
 import {
   DEFAULT_NIVEIS, DEFAULT_OBS_CUSTO_HORA, DEFAULT_OBS_CUSTO_PROXY, DEFAULT_OBS_FAIXAS,
   DEFAULT_OBS_NVPS, DEFAULT_OBS_PESOS, DEFAULT_PORTES, NIVEL_INFO, PISO_NIVEL_POR_CAMADA,
-  computeCustoObservabilidadeNiveis, nivelAbaixoDoPiso, obsEfetivos,
+  computeCustoObservabilidadeNiveis, nivelAbaixoDoPiso, obsEfetivos, obsM4Ativo,
   type NivelObservabilidade, type ObsPesos,
 } from "@/lib/custoObservabilidadeNiveis";
 
@@ -110,7 +110,8 @@ export default function NiveisObservabilidade() {
               </div>
 
               <p className="text-xs text-muted-foreground">
-                Nível contratado: <strong className="text-foreground">{nivel} · {NIVEL_INFO[nivel].titulo}</strong> — escolhido na tela de Camadas (quadros Smart Monitor / Flow).
+                Nível de base: <strong className="text-foreground">{nivel} · {NIVEL_INFO[nivel].titulo}{nivel === "M4" ? " (legado — base sem monitoramento por UM)" : ""}</strong> — escolhido entre M1 e M3 na tela de Camadas (quadros Smart Monitor / Flow).
+                {" "}Adicional M4 (Observabilidade Avançada & APM): <strong className="text-foreground">{obsM4Ativo(state) ? "contratado, precificado à parte" : "não contratado"}</strong>.
               </p>
 
               {/* 2. Inventário */}

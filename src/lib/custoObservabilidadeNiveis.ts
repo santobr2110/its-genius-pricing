@@ -77,9 +77,52 @@ export const PISO_NIVEL_POR_CAMADA: Record<string, NivelObservabilidade> = {
   Monitor: "M1",
   Flow: "M1",
   Operation: "M2",
-  Performance: "M2",
-  Enterprise: "M2",
+  Performance: "M3",
+  Enterprise: "M3",
 };
+
+/** Níveis que podem ser base. M4 é adicional transversal (obsM4Apm), nunca base. */
+export const NIVEIS_BASE = ["M1", "M2", "M3"] as const;
+export const LINHA_ESCOPO_M4 = "Observabilidade Avançada & APM (M4): escopo e valor em proposta específica.";
+
+interface EstadoObsM4 {
+  tierMonitor?: boolean; tierFlow?: boolean; tierOperation?: boolean; tierPerformance?: boolean; tierEnterprise?: boolean;
+  modeloObservabilidade?: ModeloObservabilidade; nivelObservabilidade?: NivelObservabilidade; obsM4Apm?: boolean;
+}
+
+/** Camada mais alta ativa (mesma ordem usada na tela de Camadas). */
+export function camadaDominanteObs(s: EstadoObsM4): string | null {
+  return s.tierEnterprise ? "Enterprise" : s.tierPerformance ? "Performance"
+    : s.tierOperation ? "Operation" : s.tierFlow ? "Flow" : s.tierMonitor ? "Monitor" : null;
+}
+
+/** Piso da camada dominante; sem camada ativa, o piso de Monitor (M1). */
+export function pisoCamadaDominante(s: EstadoObsM4): NivelObservabilidade {
+  return PISO_NIVEL_POR_CAMADA[camadaDominanteObs(s) ?? "Monitor"];
+}
+
+/** Adicional M4 contratado (só existe no modelo em níveis; não altera custo). */
+export function obsM4Ativo(s: EstadoObsM4): boolean {
+  return s.modeloObservabilidade === "niveis" && !!s.obsM4Apm && s.nivelObservabilidade !== "M4";
+}
+
+/** Rótulo do nível para relatório e resumo: "M2" ou "M2 + M4 (APM, precificado à parte)". */
+export function rotuloNivelObs(s: EstadoObsM4): string {
+  const base = s.nivelObservabilidade ?? "M2";
+  return obsM4Ativo(s) ? `${base} + M4 (APM, precificado à parte)` : base;
+}
+
+/**
+ * Rascunho com M4 como base (regra anterior): base vira o piso da camada
+ * dominante e o M4 passa a adicional. Cotação salva nunca é alterada.
+ * Idempotente: sem M4 na base, devolve o mesmo objeto.
+ */
+export function normalizarBaseM4Legado<T>(calc: T, emCotacao: boolean): T {
+  if (emCotacao || typeof calc !== "object" || calc === null || Array.isArray(calc)) return calc;
+  const s = calc as EstadoObsM4;
+  if (s.nivelObservabilidade !== "M4") return calc;
+  return { ...calc, nivelObservabilidade: pisoCamadaDominante(s), obsM4Apm: true };
+}
 
 const ORDEM: Record<NivelObservabilidade, number> = { M1: 1, M2: 2, M3: 3, M4: 4 };
 /** True se o nível escolhido está abaixo do piso. M4 sempre atende. */

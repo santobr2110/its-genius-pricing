@@ -35,6 +35,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { SMART_ITO_NS } from "@/lib/offerings";
 import { normalizarValorLegado } from "@/lib/normalizacoesLegado";
+import { NIVEIS_BASE, NIVEL_INFO, pisoCamadaDominante, type NivelObservabilidade } from "@/lib/custoObservabilidadeNiveis";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ESCOPO_DEFAULT, RESTRICOES_GERAIS_DEFAULT, ITENS_ADICIONAIS_DEFAULT,
   type EscopoProposicao, type ItemAdicional,
@@ -64,6 +66,16 @@ export default function SavePresetButton() {
   const [buSpecialist, setBuSpecialist] = useState("");
   const [contractTerm, setContractTerm] = useState("");
   const [buArchitect, setBuArchitect] = useState("");
+
+  // Cotação antiga com M4 como base: a nova nasce com base M1–M3 e M4 como adicional.
+  const baseM4Legada = state.nivelObservabilidade === "M4";
+  const pedeBase = baseM4Legada && state.modeloObservabilidade === "niveis";
+  const [baseNova, setBaseNova] = useState<NivelObservabilidade | null>(null);
+  const baseEscolhida = baseNova ?? pisoCamadaDominante(state);
+  const stateParaSalvar = useMemo(
+    () => (baseM4Legada ? { ...state, nivelObservabilidade: baseEscolhida, obsM4Apm: true } : state),
+    [baseM4Legada, state, baseEscolhida],
+  );
 
   const ajustesSuspeitos = useMemo(
     () => (open && !isPresetActive() ? ajustesForaDoPadrao(lerRascunhoLocal) : []),
@@ -102,12 +114,12 @@ export default function SavePresetButton() {
       // entradas atuais do cliente/oferta antes de salvar.
       const { data: { user } } = await supabase.auth.getUser();
       const allParams = user
-        ? await snapshotCurrentPricingParams(user.id, { calculator: state, n1Team, n2Team })
+        ? await snapshotCurrentPricingParams(user.id, { calculator: stateParaSalvar, n1Team, n2Team })
         : undefined;
       const finalName = name.trim() || clientName.trim();
       const preset = await save(
         finalName,
-        state,
+        stateParaSalvar,
         n1Team,
         n2Team,
         volumes,
@@ -227,6 +239,27 @@ export default function SavePresetButton() {
               <ul className="mt-1 list-disc pl-4">
                 {ajustesSuspeitos.map((a) => <li key={a}>{a}</li>)}
               </ul>
+            </div>
+          )}
+          {pedeBase && (
+            <div role="status" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs space-y-2">
+              <p className="font-medium">
+                Esta cotação usa M4 como nível de base, regra anterior. Escolha a base da nova cotação; o M4 entra como adicional, precificado à parte.
+              </p>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="preset-base-obs" className="text-xs">Nível de observabilidade (base) *</Label>
+                <Select value={baseEscolhida} onValueChange={(v) => setBaseNova(v as NivelObservabilidade)}>
+                  <SelectTrigger id="preset-base-obs" className="h-8 w-[260px] text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {NIVEIS_BASE.map((n) => (
+                      <SelectItem key={n} value={n} className="text-xs">{n} · {NIVEL_INFO[n].titulo}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-muted-foreground">
+                A nova cotação passa a ter o custo de monitoramento da base escolhida. A cotação original não muda.
+              </p>
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

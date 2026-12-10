@@ -60,6 +60,7 @@ export const CLIENT_PROFILE_CALCULATOR_FIELDS: ReadonlySet<string> = new Set([
   // Observabilidade em níveis — escolhas desta precificação
   "modeloObservabilidade",
   "nivelObservabilidade",
+  "obsM4Apm",
   "fiscalITO",
   "irpjCsllPerc",
   "obsNvpsMedido",

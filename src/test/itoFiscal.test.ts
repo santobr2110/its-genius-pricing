@@ -17,9 +17,10 @@ describe("Vinculação fiscal Smart ITO", () => {
     expect(composicaoFiscalITO({ ...state, tierEnterprise: true })).toBe("Enterprise.M3");
     expect(composicaoFiscalITO({ ...state, tierOperation: false })).toBe("Flow.M3");
   });
-  it("libera M2 em Performance e Enterprise sem liberar M1", () => {
-    expect(PISO_NIVEL_POR_CAMADA.Performance).toBe("M2");
-    expect(PISO_NIVEL_POR_CAMADA.Enterprise).toBe("M2");
+  it("piso M3 em Performance e Enterprise; composições M2 seguem cadastradas para cotações antigas", () => {
+    expect(PISO_NIVEL_POR_CAMADA.Performance).toBe("M3");
+    expect(PISO_NIVEL_POR_CAMADA.Enterprise).toBe("M3");
+    expect(composicaoFiscalITO({ ...state, tierPerformance: true, nivelObservabilidade: "M2" })).toBe("Performance.M2");
     expect(composicaoFiscalITO({ ...state, nivelObservabilidade: "M1" })).toBeNull();
   });
   it("herda PIS COFINS e ISS do serviço 1.07", () => {

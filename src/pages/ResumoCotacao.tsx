@@ -5,7 +5,7 @@ import { useCatalogoDaCotacao } from "@/hooks/useCatalogoDaCotacao";
 import { mesesDoPrazo } from "@/lib/prazoContrato";
 import { useReformaCBS } from "@/hooks/useReformaCBS";
 import { calcPrecoReforma, parcelasDeLinhas, textoPrecoReforma, REFORMA_VIGENCIA } from "@/lib/pricing/reformaTributaria";
-import { obsEfetivos } from "@/lib/custoObservabilidadeNiveis";
+import { obsEfetivos, rotuloNivelObs } from "@/lib/custoObservabilidadeNiveis";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, FileDown } from "lucide-react";
@@ -598,7 +598,7 @@ export default function ResumoCotacao() {
           <p className="text-[11px] mb-2" style={{ color: "#000" }}>
             <strong>Modelo de monitoramento:</strong>{" "}
             {state.modeloObservabilidade === "niveis"
-              ? `Observabilidade em níveis — nível ${state.nivelObservabilidade ?? "M2"}`
+              ? `Observabilidade em níveis — nível ${rotuloNivelObs(state)}`
               : "Monitoramento clássico"}
           </p>
           {/* Resumo da oferta */}

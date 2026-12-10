@@ -171,6 +171,8 @@ export interface ITSMState {
   // === Observabilidade em níveis (modelo novo, campos isolados) ===
   modeloObservabilidade: ModeloObservabilidade;
   nivelObservabilidade: NivelObservabilidade;
+  /** Adicional transversal M4 (APM): precificado à parte, não altera nenhum custo. */
+  obsM4Apm: boolean;
   /** Produto e alíquotas congelados na precificação; ausente em cotações históricas. */
   fiscalITO?: FiscalSnapshotITO;
   obsPesos: ObsPesos;
@@ -377,6 +379,7 @@ const DEFAULTS: ITSMState = {
   monitorPisoMensal: DEFAULT_MONITOR_PISO,
   modeloObservabilidade: "classico",
   nivelObservabilidade: "M2",
+  obsM4Apm: false,
   obsPesos: DEFAULT_OBS_PESOS,
   obsNvpsPorAtivo: DEFAULT_OBS_NVPS,
   obsFaixas: DEFAULT_OBS_FAIXAS,

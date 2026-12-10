@@ -1,5 +1,6 @@
 import { isPresetActive } from "@/lib/activePreset";
 import { ajustarRotinasCloud, type Rotina } from "@/data/rotinas";
+import { normalizarBaseM4Legado } from "@/lib/custoObservabilidadeNiveis";
 /**
  * Normalizações de valores legados persistidos (localStorage, nuvem, cotações).
  * Replicam exatamente a migração "Correção global: termo Service Desk e
@@ -92,6 +93,8 @@ export function limparCatalogoLegado<T>(lista: T, campo: string): T {
 }
 
 const NORMALIZADORES: Array<[string, (v: unknown) => unknown]> = [
+  // M4 deixou de ser base: só rascunhos; cotações salvas mantêm o preço.
+  ["itsm:calculator:v1", (v) => normalizarBaseM4Legado(v, isPresetActive())],
   ["escopo:proposicao", corrigirEscopoLegado],
   ["gestao-ti:gmuds", (v) => limparCatalogoLegado(v, "descricao")],
   ["gestao-ti:rotinas", (v) => {
