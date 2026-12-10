@@ -6,6 +6,7 @@ import { mesesDoPrazo } from "@/lib/prazoContrato";
 import { useReformaCBS } from "@/hooks/useReformaCBS";
 import { calcPrecoReforma, parcelasDeLinhas, textoPrecoReforma, REFORMA_VIGENCIA } from "@/lib/pricing/reformaTributaria";
 import { obsEfetivos, rotuloNivelObs } from "@/lib/custoObservabilidadeNiveis";
+import { ETIQUETA_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, FileDown } from "lucide-react";
@@ -600,6 +601,7 @@ export default function ResumoCotacao() {
             {state.modeloObservabilidade === "niveis"
               ? `Observabilidade em níveis — nível ${rotuloNivelObs(state)}`
               : "Monitoramento clássico"}
+            {state.ambienteSelbetti && <> · <strong>{ETIQUETA_AMBIENTE_SELBETTI}</strong></>}
           </p>
           {/* Resumo da oferta */}
           <table className="w-full text-[10px] border-collapse" style={{ color: "#000" }}>

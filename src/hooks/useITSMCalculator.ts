@@ -107,6 +107,8 @@ export interface ITSMState {
   qtdProxysMonitorMax: number;
   // Criticidade do ambiente (0..4) e escala de ajuste aplicada às taxas
   criticidadeNivel: number;
+  /** Marca da cotação: cloud/infra fornecida pela Selbetti. Não entra em nenhum cálculo. */
+  ambienteSelbetti: boolean;
   criticidadeEscala: number[];
   // Complexidade do ambiente (flags)
   complexVirtualizacaoCluster: boolean;
@@ -333,6 +335,7 @@ const DEFAULTS: ITSMState = {
   qtdProxysMonitor: 1,
   qtdProxysMonitorMax: 5,
   criticidadeNivel: 2,
+  ambienteSelbetti: false,
   criticidadeEscala: [-0.3, -0.15, 0, 0.15, 0.3],
   complexVirtualizacaoCluster: false,
   complexBancoDadosHA: false,

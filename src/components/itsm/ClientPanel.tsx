@@ -9,6 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { ROTINAS_DEFAULT, type Rotina, type ComplexFlagKey } from "@/data/rotinas";
 import { useMemo } from "react";
+import { Switch } from "@/components/ui/switch";
+import { alternarAmbienteSelbetti, limitarCriticidade, CRITICIDADE_MAX_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
 
 interface Props {
   state: ITSMState;
@@ -50,6 +52,12 @@ export default function ClientPanel({ state, update, results }: Props) {
   const escala = state.criticidadeEscala ?? [-0.3, -0.15, 0, 0.15, 0.3];
   const nivel = state.criticidadeNivel ?? 2;
   const ajusteAtual = escala[nivel] ?? 0;
+  const ambSelbetti = !!state.ambienteSelbetti;
+  const alternarAmbiente = (ligar: boolean) => {
+    const prox = alternarAmbienteSelbetti(nivel, ligar);
+    update("ambienteSelbetti", prox.ambienteSelbetti);
+    if (prox.criticidadeNivel !== nivel) update("criticidadeNivel", prox.criticidadeNivel);
+  };
   // Cores por nível: verde → amarelo → vermelho
   const coresNivel = ["#16a34a", "#84cc16", "#eab308", "#f97316", "#dc2626"];
   const corAtual = coresNivel[nivel] ?? coresNivel[2];
@@ -73,6 +81,27 @@ export default function ClientPanel({ state, update, results }: Props) {
         <CardContent className="space-y-4">
           <section className="space-y-3">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Inventário</p>
+            <div className="rounded-lg border p-2 space-y-1">
+              <div className="flex items-start justify-between gap-3">
+                <Label htmlFor="ambiente-selbetti" className="text-[11px] font-semibold text-foreground leading-tight">
+                  Ambiente fornecido pela Selbetti (Cloud / Infra)
+                </Label>
+                <Switch id="ambiente-selbetti" checked={ambSelbetti} onCheckedChange={alternarAmbiente} />
+              </div>
+              <p className="text-[10px] leading-snug text-muted-foreground">
+                Marque quando a nuvem ou a infraestrutura do cliente for fornecida pela própria Selbetti. A camada abaixo do sistema operacional (hardware, hypervisor, storage e rede do datacenter) é responsabilidade do serviço de infra contratado, e não da gestão.
+              </p>
+            </div>
+            {ambSelbetti && (
+              <div role="note" className="rounded-lg border border-primary/30 bg-primary/5 p-2 space-y-1">
+                <p className="text-[11px] font-semibold text-foreground">Inventário em ambiente Selbetti</p>
+                <ul className="list-disc pl-4 space-y-0.5 text-[10px] leading-snug text-muted-foreground">
+                  <li>Máquinas virtuais e instâncias entram em <strong className="text-foreground">Servidores</strong>. O campo "Ambientes de nuvem" só habilita rotinas de nuvem e não gera monitoramento nem demanda.</li>
+                  <li>Ativos de rede, firewall e storage que fazem parte do produto de infra Selbetti <strong className="text-foreground">não entram</strong> no inventário da gestão.</li>
+                  <li>Bancos de dados entram normalmente.</li>
+                </ul>
+              </div>
+            )}
             {groups.map((group) => (
             <div key={group.title} className="space-y-2">
               <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/80">
@@ -125,7 +154,7 @@ export default function ClientPanel({ state, update, results }: Props) {
                 min={0}
                 max={4}
                 step={1}
-                onValueChange={(v) => update("criticidadeNivel", v[0])}
+                onValueChange={(v) => update("criticidadeNivel", limitarCriticidade(v[0], ambSelbetti))}
                 className="w-[90%] mx-auto"
                 trackClassName="bg-transparent"
                 rangeClassName="bg-transparent"
@@ -136,10 +165,13 @@ export default function ClientPanel({ state, update, results }: Props) {
                 {niveis.map((n, i) => {
                   const pct = (i / (niveis.length - 1)) * 100;
                   const partes = n.split(" ");
+                  const indisponivel = ambSelbetti && i > CRITICIDADE_MAX_AMBIENTE_SELBETTI;
                   return (
                     <span
                       key={n}
-                      className="absolute top-0 -translate-x-1/2 text-center leading-tight"
+                      aria-disabled={indisponivel || undefined}
+                      title={indisponivel ? "Indisponível em ambiente fornecido pela Selbetti" : undefined}
+                      className={`absolute top-0 -translate-x-1/2 text-center leading-tight ${indisponivel ? "opacity-40 line-through cursor-not-allowed" : ""}`}
                       style={{ left: `${pct}%` }}
                     >
                       {partes.map((p, idx) => (
@@ -152,6 +184,11 @@ export default function ClientPanel({ state, update, results }: Props) {
               <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
                 {descritivos[nivel]}
               </p>
+              {ambSelbetti && (
+                <p className="text-[11px] text-foreground leading-relaxed">
+                  Ambiente Selbetti: use <strong>Baixo</strong> para IaaS e <strong>Muito Baixo</strong> para PaaS / cloud native.
+                </p>
+              )}
             </div>
           </section>
 

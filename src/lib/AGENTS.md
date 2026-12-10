@@ -1,2 +1,3 @@
 # src/lib
 - Observability levels: the base level is only M1–M3 (`NIVEIS_BASE`); M4 is the `obsM4Apm` add-on, priced outside the calculator and never read by any cost function. M4 as base survives only in saved quotes (read-only, same price); drafts are converted once by `normalizarBaseM4Legado`, and the engine's M4 branch and `*.M4` fiscal compositions stay for history — fixes zero-monitoring quotes without repricing old ones.
+- `ambienteSelbetti` (Smart ITO) is a quote flag only: no cost function reads it; demand reduction comes from the existing criticality level, capped at 1 by `limitarCriticidade` in `ambienteSelbetti.ts` — no second reduction factor, saved quotes keep their price.

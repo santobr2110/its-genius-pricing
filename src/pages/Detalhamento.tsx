@@ -7,6 +7,7 @@ import { useReformaCBS } from "@/hooks/useReformaCBS";
 import { calcPrecoReforma, fraseReforma } from "@/lib/pricing/reformaTributaria";
 import { obsEfetivos, computeCustoObservabilidadeNiveis, NIVEL_INFO, rotuloNivelObs, obsM4Ativo, LINHA_ESCOPO_M4 } from "@/lib/custoObservabilidadeNiveis";
 import { useEffect, useMemo, useState } from "react";
+import { ETIQUETA_AMBIENTE_SELBETTI, PARAGRAFO_ESCOPO_AMBIENTE_SELBETTI } from "@/lib/ambienteSelbetti";
 import { useITSMContext } from "@/contexts/ITSMContext";
 import { computeTierPricing, gerencialBucket as gerencialBucketFor } from "@/lib/tierPricing";
 import { computeN3Distribution, resolveN3Alloc } from "@/lib/n3Distribution";
@@ -543,7 +544,11 @@ export default function Detalhamento() {
   );
   // Adicional M4 contratado: linha fixa no escopo e na proposta (valor em proposta específica).
   const restricoesGerais = useMemo(
-    () => (obsM4Ativo(state) ? [...restricoesGeraisBase, LINHA_ESCOPO_M4] : restricoesGeraisBase),
+    () => [
+      ...restricoesGeraisBase,
+      ...(obsM4Ativo(state) ? [LINHA_ESCOPO_M4] : []),
+      ...(state.ambienteSelbetti ? [PARAGRAFO_ESCOPO_AMBIENTE_SELBETTI] : []),
+    ],
     [restricoesGeraisBase, state],
   );
   const [itensAdicionaisRaw] = usePersistentState<ItemAdicional[]>(
@@ -1434,6 +1439,9 @@ export default function Detalhamento() {
             <Comp icon={Database} label="Bancos de Dados" qtd={state.qtdBancosDados} ativo />
             <Comp icon={Shield} label="Firewall" qtd={state.qtdSistemas} ativo />
             {(state.qtdAmbientesCloud ?? 0) > 0 && <Comp icon={Cloud} label="Ambientes de nuvem" qtd={state.qtdAmbientesCloud} ativo />}
+            {state.ambienteSelbetti && (
+              <li className="sm:col-span-2"><span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary"><Cloud className="h-3 w-3" />{ETIQUETA_AMBIENTE_SELBETTI}</span></li>
+            )}
           </ul>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
             <Stat label="Total de ativos" value={formatNumber(sm.ativos)} />
@@ -1569,6 +1577,9 @@ export default function Detalhamento() {
                 <Comp icon={Database} label="Bancos de Dados" qtd={state.qtdBancosDados} ativo />
                 <Comp icon={Shield} label="Firewall" qtd={state.qtdSistemas} ativo />
             {(state.qtdAmbientesCloud ?? 0) > 0 && <Comp icon={Cloud} label="Ambientes de nuvem" qtd={state.qtdAmbientesCloud} ativo />}
+            {state.ambienteSelbetti && (
+              <li className="sm:col-span-2"><span className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary"><Cloud className="h-3 w-3" />{ETIQUETA_AMBIENTE_SELBETTI}</span></li>
+            )}
               </ul>
             </>
           )}
