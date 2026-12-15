@@ -1,3 +1,7 @@
+# BodyShop — Exportar cargos e salários em xlsx
+- [x] 15/12/2026: botão "Exportar xlsx" em Configurações › Cargos (só page.prof.admin), quatro abas, valores vindos do motor; 602 testes sem atualizar snapshot; planilha baixada pela tela e conferida (39 cargos, 234 linhas cargo × faixa).
+- [ ] Não conferido na tela: usuário só com page.prof.view (a página Configurações já é bloqueada para ele) e comparação visual com o Configurador (coberta por teste, mesma conta do motor).
+
 # Códigos SKU do Protheus (Envio B)
 - [x] 15/12/2026: 33 SKUs no cadastro tributário, colunas novas, troca em Treinamento, Zabbix suporte, BodyShop, Pacote de Horas e Smart ITO (alíquotas idênticas em todos os municípios), descritivo congelado por linha, Admin com criação validada, Resumos com Código SKU e Descritivo; 597 testes sem atualizar snapshot.
 - [x] BodyShop: usuário decidiu manter o código só por remoto/presencial (código do cargo segue fora da conta).

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Pencil, Plus, Trash2, Upload, Undo2, Loader2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Download, Pencil, Plus, Trash2, Upload, Undo2, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useTaxCodes } from "@/hooks/useTaxCodes";
+import { useParametrosFinanceiros } from "@/hooks/useParametrosFinanceiros";
+import { useAuth } from "@/contexts/AuthContext";
+import { descritivoSkuFactory, taxPorProdutoFactory } from "@/lib/pricing/taxRates";
+import { CONFIG_BS_PADRAO } from "@/lib/bodyshop/carrinho";
+import { montarExportCargos } from "@/lib/bodyshop/exportCargos";
 import type { BsCadastro } from "@/hooks/useBodyshopCadastro";
 import { FAIXAS, brl, custoMensal, resolverCargo, salarioFaixa, type BodyshopCargo } from "@/lib/bodyshop/calc";
 import { NIVEL_SENIORIDADE } from "@/lib/profissionais/parsers";
@@ -33,7 +38,7 @@ const novoCargo = (ordem: number): Partial<BodyshopCargo> => ({
   vigencia_inicio: new Date().toISOString().slice(0, 10),
 });
 
-export default function BsCargosTab({ cargos, p, refresh }: BsCadastro) {
+export default function BsCargosTab({ cargos, contents, p, refresh }: BsCadastro) {
   const [area, setArea] = useState(TODAS);
   const [sen, setSen] = useState(TODAS);
   const [ativo, setAtivo] = useState<"todos" | "ativos" | "inativos">("todos");
@@ -89,6 +94,7 @@ export default function BsCargosTab({ cargos, p, refresh }: BsCadastro) {
           <Select value={ativo} onValueChange={(v) => setAtivo(v as typeof ativo)}><SelectTrigger className="h-8 w-32"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="ativos">Ativos</SelectItem><SelectItem value="inativos">Inativos</SelectItem></SelectContent></Select>
           <ImportDialog cargos={cargos} refresh={refresh} />
+          <ExportarXlsx cargos={cargos} contents={contents} p={p} />
           <Button size="sm" onClick={() => setEdit(novoCargo(cargos.length))}><Plus className="h-4 w-4 mr-1" />Novo cargo</Button>
         </div>
       </CardHeader>
@@ -203,6 +209,34 @@ async function gravarConteudo(cargo_id: string, c: ConteudoImport) {
   const r = await supabase.from("bodyshop_cargo_content").upsert({ cargo_id, ...Object.fromEntries(CAMPOS_CONTEUDO.filter((f) => c[f] !== undefined).map((f) => [f, c[f]])), a_confirmar: c.revisado !== true, updated_at: new Date().toISOString() }, { onConflict: "cargo_id" }).select("cargo_id");
   if (r.error) throw r.error;
   if (!r.data?.length) throw new Error("Sem permissão para gravar o conteúdo do cargo.");
+}
+
+/** Exporta o catálogo inteiro (ignora os filtros da tela). Só para page.prof.admin: a planilha tem salários. */
+function ExportarXlsx({ cargos, contents, p }: Pick<BsCadastro, "cargos" | "contents" | "p">) {
+  const { can, user } = useAuth();
+  const tax = useTaxCodes();
+  const central = useParametrosFinanceiros();
+  const [busy, setBusy] = useState(false);
+  if (!can("page.prof.admin")) return null;
+  const carregando = tax.loading || central.loading;
+  const exportar = async () => {
+    setBusy(true);
+    try {
+      if (tax.error || central.error) throw new Error("não foi possível carregar os impostos e parâmetros financeiros.");
+      const municipio = CONFIG_BS_PADRAO.municipio, hoje = new Date().toISOString().slice(0, 10);
+      const exp = montarExportCargos(cargos, contents, p, central.comissaoTiers, taxPorProdutoFactory(municipio, hoje, tax.codes, tax.rates), municipio,
+        { irpjCsllPerc: central.irpjCsllPerc, descritivoPorProduto: descritivoSkuFactory(tax.codes), usuario: user?.email ?? "" });
+      const { baixarPlanilhaCargos } = await import("@/lib/bodyshop/planilhaCargos");
+      await baixarPlanilhaCargos(exp);
+      toast.success("Planilha de cargos e salários gerada");
+    } catch (e) { toast.error(`Não foi possível gerar a planilha: ${(e as Error).message}`); }
+    setBusy(false);
+  };
+  return (
+    <Button size="sm" variant="outline" onClick={exportar} disabled={busy || carregando}>
+      {busy ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Download className="h-4 w-4 mr-1" />}{busy ? "Gerando…" : "Exportar xlsx"}
+    </Button>
+  );
 }
 
 function ImportDialog({ cargos, refresh }: Pick<BsCadastro, "cargos" | "refresh">) {
