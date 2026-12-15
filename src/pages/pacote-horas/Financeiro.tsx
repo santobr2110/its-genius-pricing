@@ -1,4 +1,5 @@
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
+import { substituidosPorUltimo } from "@/lib/pricing/taxRates";
 import { parcelasDeLinhas } from "@/lib/pricing/reformaTributaria";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -277,7 +278,7 @@ function ProdutoFiscal() {
   const atual = params.produtoPadrao;
   const [v, setV] = useState(atual);
   useEffect(() => setV(atual), [atual]);
-  const codigos = tax.codes.filter((c) => c.ativo !== false && c.ofertas?.includes("pacote-horas"));
+  const codigos = substituidosPorUltimo(tax.codes.filter((c) => c.ativo !== false && c.ofertas?.includes("pacote-horas")));
   const id = tax.codes.find((c) => c.codigo === v)?.id;
   const temNoMunicipio = tax.rates.some((r) => r.tax_product_code_id === id && r.municipio === st.config.municipio);
   const salvar = async () => {

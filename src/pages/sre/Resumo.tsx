@@ -12,6 +12,7 @@ import { useSreResultado } from "./useSreResultado";
 import { SRE_BASE } from "./useSreState";
 import { composicaoSre } from "./Financeiro";
 import { aguardarResumoExportavel } from "@/lib/resumoExport";
+import { ehCodigoSku } from "@/lib/pricing/sku";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
@@ -121,7 +122,7 @@ export default function SreResumo({ embedded = false }: { embedded?: boolean }) 
                 const e = l.entrada, f = l.fixos!;
                 const info = tax.codes.find((c) => c.codigo === e.codigoProduto);
                 const nota: [string, string][] = ([
-                  ["Produto", `${e.codigoProduto}${info?.nome && info.nome !== e.codigoProduto ? " — " + info.nome : ""}`],
+                  ["Produto", `${e.codigoProduto}${info?.nome && info.nome !== e.codigoProduto ? " — " + info.nome : ""}${ehCodigoSku(e.codigoProduto) ? "" : " (SKU a definir)"}`],
                   ["PIS", pct(f.pisPerc)], ["COFINS", pct(f.cofinsPerc)], ["ISS", pct(f.issPerc)],
                   ["Horas execução", `${(e.horasExecucao * e.quantidade).toLocaleString("pt-BR")} h × ${brl(e.custoHoraExecucao)}`],
                   ["Horas gestão", `${l.horasGestaoLinha.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h × ${brl(e.custoHoraGestao)}`],

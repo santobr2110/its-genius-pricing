@@ -92,7 +92,7 @@ export default function PhResumo({ id = PH_RESUMO_ID }: { id?: string }) {
             {ok.map((l) => {
               const e = l.entrada, f = l.fixos!;
               const nota: [string, string][] = ([
-                ["Produto", e.codigoProduto], ["Nível", e.nivelNome], ["PIS", pct(f.pisPerc)], ["COFINS", pct(f.cofinsPerc)], ["ISS", pct(f.issPerc)],
+                ["Código SKU", e.codigoProduto], ["Descritivo", e.descritivoSku ?? ""], ["Nível", e.nivelNome], ["PIS", pct(f.pisPerc)], ["COFINS", pct(f.cofinsPerc)], ["ISS", pct(f.issPerc)],
                 ["Horas execução", `${e.horas.toLocaleString("pt-BR")} h × ${brl(e.custoHora)}`],
                 ["Custo GP", l.custoGp ? brl(l.custoGp) : ""], ["Custo", brl(l.custoItem)], ["Rentab. definida", pct(e.rentabilidadeAlvoPerc)],
                 ["Comissão", `${pct(l.comissaoPerc)} (${modoCom})`], ["Retenção", pct(f.retencaoPerc)],

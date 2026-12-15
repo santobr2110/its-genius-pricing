@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useZabbixCadastro } from "@/hooks/useZabbixCadastro";
 import { useTaxCodes } from "@/hooks/useTaxCodes";
-import { taxPorProdutoFactory } from "@/lib/pricing/taxRates";
+import { descritivoSkuFactory, taxPorProdutoFactory } from "@/lib/pricing/taxRates";
 import { useParametrosFinanceiros } from "@/hooks/useParametrosFinanceiros";
 import { DEFAULT_COMISSAO_TIERS } from "@/lib/comissaoRentabilidade";
 import { paramsFromRows } from "@/lib/zabbix/calc";
@@ -30,7 +30,7 @@ export function useZabbixResultado() {
   }), [st.config, params, central.irpjCsllPerc]);
 
   const entradasVivas = useMemo(
-    () => montarEntradas(st.linhas, cad.subs, params, taxPorProdutoFactory(st.config.municipio, hoje, tax.codes, tax.rates)),
+    () => montarEntradas(st.linhas, cad.subs, params, taxPorProdutoFactory(st.config.municipio, hoje, tax.codes, tax.rates), descritivoSkuFactory(tax.codes)),
     [st.linhas, cad.subs, params, st.config.municipio, hoje, tax.codes, tax.rates],
   );
   const vivo = useMemo(() => computeCarrinhoZbx(entradasVivas, globaisVivos, central.comissaoTiers), [entradasVivas, globaisVivos, central.comissaoTiers]);

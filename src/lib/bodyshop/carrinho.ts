@@ -35,6 +35,8 @@ export interface EntradaLinhaBS {
   pisoRentabilidadePerc: number | null; origemParam: Record<string, OrigemParam>;
   iaJustificativa?: string; iaIndiceAderencia?: number; ausente?: boolean;
   formato?: FormatoBS; local?: string; horario?: string; salarioAusente?: boolean; escala?: EscalaBS;
+  /** Descritivo do código SKU, congelado com a linha (ausente nos códigos antigos). */
+  descritivoSku?: string;
   /** Acréscimo bilíngue congelado (% sobre o salário base). */
   bilinguePerc?: number;
   horasExtrasMes?: number;
@@ -43,12 +45,13 @@ export interface GlobaisBS {
   rentabilidadeAlvoPerc: number; comissaoFixaPerc: number | null; retencaoPerc: number;
   irpjCsllPerc: number; encFinancPerc: number; descontoTotalPerc: number; duracaoMeses: number;
 }
-export function montarEntradas(linhas: LinhaBS[], catalogo: BodyshopCargo[], p: BodyshopParams, taxPorProduto: (codigo: string) => TaxPercs | null): EntradaLinhaBS[] {
+export function montarEntradas(linhas: LinhaBS[], catalogo: BodyshopCargo[], p: BodyshopParams, taxPorProduto: (codigo: string) => TaxPercs | null, descritivoPorProduto?: (codigo: string) => string | undefined): EntradaLinhaBS[] {
   return linhas.map(l => {
     const c = catalogo.find(c => c.id === l.cargoId);
     const r = resolveParamsCargo(c ?? { beneficios_mensais: null, encargos_perc: null, indiretos_perc: null, horas_mensais: null, piso_rentabilidade_perc: null, codigo_produto: null }, p);
     const salario = c ? salarioFaixa(c, l.faixa) : null;
     const sku = produtoPorFormato(l.formato, p);
+    const descritivoSku = descritivoPorProduto?.(sku);
     return { linhaId: l.id, cargoId: l.cargoId, cargo: c?.cargo ?? "Cargo não encontrado", area: c?.area ?? "", senioridade: c?.senioridade ?? "", nivelNum: c?.nivel_num ?? 0, faixa: l.faixa,
       salarioBase: salario ?? 0, encargosPerc: r.encargosPerc, indiretosPerc: r.indiretosPerc, beneficiosMensais: r.beneficiosMensais,
       beneficiosProporcionais: p.beneficiosProporcionais, horasPadrao: r.horasMensais,
@@ -56,7 +59,7 @@ export function montarEntradas(linhas: LinhaBS[], catalogo: BodyshopCargo[], p: 
       ...(l.horasExtrasMes ? { horasExtrasMes: l.horasExtrasMes } : {}),
       ...(l.bilingue ? { bilinguePerc: p.incrementoBilinguePerc } : {}),
       ...(l.escala ? (() => { const c = calcularEscala(l.escala), h = c.horasMes, ref = l.escala.tipo === "12x36" ? h : 8 * (c.diasMes || 0), pagas = h + c.horasNoturnasPagasMes - c.horasNoturnasRelogioMes, f = ref > 0 && pagas > 0 ? Math.min(1, pagas / ref) : 1; return { horasPadrao: h / f, horasLinha: h, escala: { ...l.escala } }; })() : {}),
-      quantidade: l.quantidade, descontoPerc: l.descontoPerc, codigoProduto: sku, tax: taxPorProduto(sku),
+      quantidade: l.quantidade, descontoPerc: l.descontoPerc, codigoProduto: sku, tax: taxPorProduto(sku), ...(descritivoSku ? { descritivoSku } : {}),
       pisoRentabilidadePerc: r.pisoRentabilidadePerc, origemParam: { ...r.origem, produto: "parametro" },
       ...(l.iaJustificativa !== undefined ? { iaJustificativa: l.iaJustificativa } : {}),
       ...(l.iaIndiceAderencia !== undefined ? { iaIndiceAderencia: l.iaIndiceAderencia } : {}),

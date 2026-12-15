@@ -14,6 +14,14 @@ export interface TaxCode {
   service_code_id?: string | null;
   /** true = ignora o código de serviço e usa as alíquotas próprias do produto. */
   usa_aliquota_propria?: boolean;
+  /** Código SKU do Protheus: descritivo padronizado e classificação (ausentes nos códigos antigos). */
+  descritivo_sku?: string | null;
+  familia?: string | null;
+  tipo?: string | null;
+  tipo_oferta?: string | null;
+  conta_receita?: string | null;
+  /** Nos códigos antigos: o SKU (ou os SKUs) que o substitui nas cotações novas. */
+  substituido_por?: string | null;
 }
 
 export interface TaxRate {
@@ -81,6 +89,17 @@ export const OFERTAS_FISCAIS: { value: OfertaFiscal; label: string }[] = [
 /** Código disponível para a oferta: só os marcados com ela (um código pode servir a várias). */
 export const codigoServeOferta = (c: TaxCode, oferta?: OfertaFiscal) =>
   !oferta || !!c.ofertas?.includes(oferta);
+
+/** Descritivo SKU de um código (undefined nos códigos antigos); congelado por linha nas cotações novas. */
+export function descritivoSkuFactory(codes: TaxCode[]) {
+  const m = new Map(codes.map((c) => [c.codigo, c.descritivo_sku?.trim() || undefined]));
+  return (codigo: string) => m.get(codigo);
+}
+
+/** Códigos substituídos vão para o fim da lista, preservando a ordem dos demais. */
+export function substituidosPorUltimo<T extends Pick<TaxCode, "substituido_por">>(codes: T[]): T[] {
+  return [...codes.filter((c) => !c.substituido_por), ...codes.filter((c) => !!c.substituido_por)];
+}
 
 /** Fábrica: alíquotas por código de produto para um município/data (null se não houver). */
 export function taxPorProdutoFactory(municipio: string, data: string, codes: TaxCode[], rates: TaxRate[]) {

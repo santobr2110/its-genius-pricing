@@ -239,6 +239,13 @@
       "when": 1796912795956,
       "tag": "0034_bkp_c1_params_rotinas",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797336314926,
+      "tag": "0035_sku_protheus_colunas",
+      "breakpoints": true
     }
   ]
 }

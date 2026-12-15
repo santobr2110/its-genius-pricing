@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useBodyshopCadastro } from "@/hooks/useBodyshopCadastro";
 import { useTaxCodes } from "@/hooks/useTaxCodes";
 import { useParametrosFinanceiros } from "@/hooks/useParametrosFinanceiros";
-import { taxPorProdutoFactory } from "@/lib/pricing/taxRates";
+import { descritivoSkuFactory, taxPorProdutoFactory } from "@/lib/pricing/taxRates";
 import { computeCarrinhoBS, montarEntradas, entradasDoSnapshot, globaisDoSnapshot, mesmasEntradas, diferencasParametros, type GlobaisBS } from "@/lib/bodyshop/carrinho";
 import { useBSState } from "./useBsState";
 
@@ -17,7 +17,7 @@ export function useBodyshopResultado() {
     irpjCsllPerc: central.irpjCsllPerc,
     encFinancPerc: st.config.encFinancPerc ?? params.encFinancPerc, descontoTotalPerc: st.config.descontoTotalPerc,
     duracaoMeses: st.config.duracaoMeses }), [st.config, params, central.irpjCsllPerc]);
-  const entradasVivas = useMemo(() => montarEntradas(st.linhas, cad.cargos, params, taxPorProdutoFactory(st.config.municipio, hoje, tax.codes, tax.rates)), [st.linhas, cad.cargos, params, st.config.municipio, hoje, tax.codes, tax.rates]);
+  const entradasVivas = useMemo(() => montarEntradas(st.linhas, cad.cargos, params, taxPorProdutoFactory(st.config.municipio, hoje, tax.codes, tax.rates), descritivoSkuFactory(tax.codes)), [st.linhas, cad.cargos, params, st.config.municipio, hoje, tax.codes, tax.rates]);
   const vivo = useMemo(() => computeCarrinhoBS(entradasVivas, globaisVivos, tiers), [entradasVivas, globaisVivos, tiers]);
   const congelado = useMemo(() => st.snapshot ? computeCarrinhoBS(entradasDoSnapshot(st.snapshot), globaisDoSnapshot(st.snapshot), st.snapshot.tiers ?? tiers) : null, [st.snapshot, tiers]);
   const congeladoIntacto = !!st.snapshot && mesmasEntradas(st.snapshot, st.linhas, st.config);

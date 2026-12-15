@@ -142,10 +142,9 @@ export default function TreinamentoResumo({ embedded = false }: { embedded?: boo
             <tbody>
               {itens.map((l, i) => {
                 const cur = l.cursoOriginal ?? l.curso!;
-                const info = tax.codes.find((c) => c.codigo === l.codigoProduto);
                 const dt = l.custo.detalhe;
                 const nota: [string, string][] = ([
-                  ["Produto", `${l.codigoProduto ?? "—"}${info?.nome ? " — " + info.nome : ""}`],
+                  ["Código SKU", l.codigoProduto ?? "—"], ["Descritivo", l.descritivoSku ?? ""],
                   ["PIS", pct(l.tax?.pisPerc ?? 0)], ["COFINS", pct(l.tax?.cofinsPerc ?? 0)], ["ISS", pct(l.tax?.issPerc ?? 0)],
                   ["Instrutor", dt.instrutor ? brl(dt.instrutor) : ""], ["Gestão", dt.gestao ? brl(dt.gestao) : ""],
                   ["Locação", dt.locacao ? brl(dt.locacao) : ""], ["Material/Nuvem", dt.materialCloud ? brl(dt.materialCloud) : ""],

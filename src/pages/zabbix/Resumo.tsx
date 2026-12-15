@@ -114,9 +114,8 @@ export default function ZbxResumo({ embedded = false }: { embedded?: boolean }) 
             <tbody>
               {ok.map((l, i) => {
                 const e = l.entrada, f = l.fixos!;
-                const info = tax.codes.find((c) => c.codigo === e.codigoProduto);
                 const nota: [string, string][] = ([
-                  ["Produto", `${e.codigoProduto}${info?.nome && info.nome !== e.codigoProduto ? " — " + info.nome : ""}`],
+                  ["Código SKU", e.codigoProduto], ["Descritivo", e.descritivoSku ?? ""],
                   ["PIS", pct(f.pisPerc)], ["COFINS", pct(f.cofinsPerc)], ["ISS", pct(f.issPerc)],
                   ["Lista", e.listaUsd != null ? `USD ${e.listaUsd.toLocaleString("pt-BR")} × ${e.cambio.toLocaleString("pt-BR")} = ${brl(l.listaUnitariaBrl)}` : brl(l.listaUnitariaBrl)],
                   [l.publicTender ? "Public Tender" : l.temRO ? "Desc. RO" : "Desc. sem RO", pct(l.descBasePerc)],

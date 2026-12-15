@@ -10,7 +10,7 @@ import { useITSMContext } from "@/contexts/ITSMContext";
 import { useTaxCodes } from "@/hooks/useTaxCodes";
 import { useITOVinculos } from "@/hooks/useITOFiscal";
 import { COMPOSICOES_ITO, composicaoFiscalITO, type VinculosFiscaisITO } from "@/lib/pricing/itoFiscal";
-import { codigoServeOferta } from "@/lib/pricing/taxRates";
+import { codigoServeOferta, substituidosPorUltimo } from "@/lib/pricing/taxRates";
 
 export default function ITOFiscalCard() {
   const { user, can } = useAuth();
@@ -21,7 +21,7 @@ export default function ITOFiscalCard() {
   const [saving, setSaving] = useState(false);
   useEffect(() => setDraft(registro.vinculos), [registro.vinculos]);
   const editavel = can("params.save_defaults");
-  const produtos = cadastro.codes.filter((c) => c.ativo && codigoServeOferta(c, "smart-ito"));
+  const produtos = substituidosPorUltimo(cadastro.codes.filter((c) => c.ativo && codigoServeOferta(c, "smart-ito")));
   const municipios = [...new Set(cadastro.rates.filter((r) => produtos.some((c) => c.id === r.tax_product_code_id)).map((r) => r.municipio))].sort();
   const ativo = composicaoFiscalITO(state);
   const salvar = async () => {
@@ -42,8 +42,8 @@ export default function ITOFiscalCard() {
         <Select value={fiscalITO.municipio} onValueChange={fiscalITO.setMunicipio}><SelectTrigger aria-label="Município de faturamento"><SelectValue /></SelectTrigger><SelectContent>{municipios.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
       </div>
       {state.fiscalITO && <div className="text-xs border border-primary/30 bg-primary/5 p-3 rounded-md space-y-1">
-        <p className="font-semibold break-words">{state.fiscalITO.sku}</p>
-        <p className="text-muted-foreground break-words">Protheus: {state.fiscalITO.codigo} · {state.fiscalITO.municipio} · PIS {state.fiscalITO.pisPerc}% · COFINS {state.fiscalITO.cofinsPerc}% · ISS {state.fiscalITO.issPerc}%</p>
+        <p className="font-semibold break-words">{state.fiscalITO.descritivoSku ?? state.fiscalITO.sku}</p>
+        <p className="text-muted-foreground break-words">Código SKU: {state.fiscalITO.codigo} · {state.fiscalITO.municipio} · PIS {state.fiscalITO.pisPerc}% · COFINS {state.fiscalITO.cofinsPerc}% · ISS {state.fiscalITO.issPerc}%</p>
       </div>}
       {state.modeloObservabilidade !== "niveis" && <p className="text-xs text-muted-foreground">Modelo clássico: tributação histórica preservada; sem nível M contratado.</p>}
       {state.modeloObservabilidade === "niveis" && !ativo && <p className="text-xs text-destructive">Sem produto fiscal para a composição selecionada. Confira a camada e o nível contratado.</p>}

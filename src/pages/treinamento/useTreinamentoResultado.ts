@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTreinamentoCadastro } from "@/hooks/useTreinamentoCadastro";
 import { useTaxCodes } from "@/hooks/useTaxCodes";
-import { resolveTaxRates, taxPorProdutoFactory } from "@/lib/pricing/taxRates";
+import { descritivoSkuFactory, resolveTaxRates, taxPorProdutoFactory } from "@/lib/pricing/taxRates";
 import { resolveIrpjCsllPerc } from "@/lib/pricing/cascata";
 import { useParametrosFinanceiros } from "@/hooks/useParametrosFinanceiros";
 import { DEFAULT_COMISSAO_TIERS } from "@/lib/comissaoRentabilidade";
@@ -28,6 +28,7 @@ export function useTreinamentoResultado() {
     st.linhas, cad.courses, cad.comboItems, params, st.config,
     { pisPerc: rates?.pisPerc ?? 0, cofinsPerc: rates?.cofinsPerc ?? 0, issPerc: rates?.issPerc ?? 0 }, irpj, tiers,
     taxPorProdutoFactory(st.config.municipio, new Date().toISOString().slice(0, 10), tax.codes, tax.rates),
+    descritivoSkuFactory(tax.codes),
   ), [st.linhas, st.config, cad.courses, cad.comboItems, params, rates?.pisPerc, rates?.cofinsPerc, rates?.issPerc, irpj, tiers, tax.codes, tax.rates]);
   const congelado = resultadoTreinamentoCongelado(st.linhas, st.config);
   const res = st.atual.id && congelado ? congelado : vivo;

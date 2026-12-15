@@ -1934,13 +1934,19 @@ export type Database = {
           a_confirmar: boolean
           ativo: boolean
           codigo: string
+          conta_receita: string | null
           created_at: string
           descricao: string | null
+          descritivo_sku: string | null
+          familia: string | null
           id: string
           lc116_item: string | null
           nome: string
           ofertas: string[]
           service_code_id: string | null
+          substituido_por: string | null
+          tipo: string | null
+          tipo_oferta: string | null
           usa_aliquota_propria: boolean
         }
         ComputedFields: never
@@ -1948,26 +1954,38 @@ export type Database = {
           a_confirmar?: boolean
           ativo?: boolean
           codigo: string
+          conta_receita?: string | null
           created_at?: string
           descricao?: string | null
+          descritivo_sku?: string | null
+          familia?: string | null
           id?: string
           lc116_item?: string | null
           nome: string
           ofertas?: string[]
           service_code_id?: string | null
+          substituido_por?: string | null
+          tipo?: string | null
+          tipo_oferta?: string | null
           usa_aliquota_propria?: boolean
         }
         Update: {
           a_confirmar?: boolean
           ativo?: boolean
           codigo?: string
+          conta_receita?: string | null
           created_at?: string
           descricao?: string | null
+          descritivo_sku?: string | null
+          familia?: string | null
           id?: string
           lc116_item?: string | null
           nome?: string
           ofertas?: string[]
           service_code_id?: string | null
+          substituido_por?: string | null
+          tipo?: string | null
+          tipo_oferta?: string | null
           usa_aliquota_propria?: boolean
         }
         Relationships: [

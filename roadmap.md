@@ -1,3 +1,11 @@
+# Códigos SKU do Protheus (Envio B)
+- [x] 15/12/2026: 33 SKUs no cadastro tributário, colunas novas, troca em Treinamento, Zabbix suporte, BodyShop, Pacote de Horas e Smart ITO (alíquotas idênticas em todos os municípios), descritivo congelado por linha, Admin com criação validada, Resumos com Código SKU e Descritivo; 597 testes sem atualizar snapshot.
+- [x] BodyShop: usuário decidiu manter o código só por remoto/presencial (código do cargo segue fora da conta).
+- [ ] Zabbix Academy: troca pronta atrás de "SKU do Academy ativo" (desligado). Hoje o Academy já é 8.02 (ZBX6/ZBX7), então ligar não muda preço (R$ 9.550,00 e R$ 4.500,00). Aguarda o usuário ligar.
+- [ ] Opcionais de HA (SUP-ZBX-HA-GLD/PLT) fora da tabela do Envio B: continuam em ZBX2/ZBX3. Aguarda definição do SKU.
+- [ ] SRE e Smart Service Desk sem SKU nesta rodada (selo "SKU a definir"); ITS-ITO-IMP, ITS-OBS-ZSA e ITS-OBS-ASM cadastrados sem uso em nenhuma calculadora.
+- [ ] Publicar o app: os dados já valem no publicado (mesmo banco), mas o descritivo congelado e as telas novas só depois de publicar.
+
 # Smart Flow · Gestão de Backup
 - [x] C1: rota, permissões, parâmetros, rotinas, motor, Configurador, Resumo e Configurações (10/12/2026). IR/CSLL central por decisão do usuário.
 - [ ] C2: cotações salvas, aprovação, Financeiro e proposta. Aguarda o documento da fase C2.

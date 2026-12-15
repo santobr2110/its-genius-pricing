@@ -2,7 +2,7 @@
 // Etapa 1 resolve as entradas (catálogo vivo ou snapshot congelado); etapa 2 calcula só sobre EntradaLinha.
 import { decomporVenda, type ChegadaFixos } from "@/lib/pricing/chegada";
 import { comissaoFromRent, type ComissaoTier } from "@/lib/comissaoRentabilidade";
-import { resolveDescontos, type CategoriaZbx, type Descontos, type OrigemDesconto, type ZabbixParams, type ZabbixSubscription } from "./calc";
+import { resolveDescontos, SKU_ACADEMY, type CategoriaZbx, type Descontos, type OrigemDesconto, type ZabbixParams, type ZabbixSubscription } from "./calc";
 
 export type TaxPercs = { pisPerc: number; cofinsPerc: number; issPerc: number };
 export type OrigemDescontos = Record<keyof Descontos, OrigemDesconto>;
@@ -30,6 +30,8 @@ export interface EntradaLinha {
   vendaUnitaria: number; listaUsd: number | null; listaBrl: number | null;
   cambio: number; descontos: Descontos; origemDesconto: OrigemDescontos;
   codigoProduto: string; tax: TaxPercs | null;
+  /** Descritivo do código SKU, congelado com a linha (ausente nos códigos antigos). */
+  descritivoSku?: string;
   quantidade: number; descontoPerc: number;
   permiteQuantidade: boolean; quantidadeMaxima: number | null;
   pisoRentabilidadePerc: number | null;
@@ -46,6 +48,7 @@ export interface GlobaisZbx {
 export function montarEntradas(
   linhas: LinhaZbx[], catalogo: ZabbixSubscription[], params: ZabbixParams,
   taxPorProduto: (codigo: string) => TaxPercs | null,
+  descritivoPorProduto?: (codigo: string) => string | undefined,
 ): EntradaLinha[] {
   const byId = new Map(catalogo.map((s) => [s.id, s]));
   return linhas.map((l) => {
@@ -60,14 +63,15 @@ export function montarEntradas(
     }
     const r = resolveDescontos(s, params.descontos);
     // SKU fiscal próprio da subscrição; categoria só como reserva se vazio.
-    const codigo = s.codigo_produto?.trim() || params.produtos[s.categoria];
+    const codigo = (params.academySkuAtivo && SKU_ACADEMY[s.part_number]) || s.codigo_produto?.trim() || params.produtos[s.categoria];
+    const descritivoSku = descritivoPorProduto?.(codigo);
     return {
       linhaId: l.id, subscriptionId: s.id, partNumber: s.part_number, nome: s.nome, categoria: s.categoria, unidade: s.unidade,
       vendaUnitaria: Number(s.venda_brl), listaUsd: s.lista_usd == null ? null : Number(s.lista_usd), listaBrl: s.lista_brl == null ? null : Number(s.lista_brl),
       cambio: params.cambioUsd, descontos: { ro: r.ro, semRo: r.semRo, pgto30Ro: r.pgto30Ro, pgto30SemRo: r.pgto30SemRo }, origemDesconto: r.origem,
       ...(s.custo_brl != null ? { custoDireto: Number(s.custo_brl), margemPerc: l.margemPerc ?? params.margemCustoDiretoPerc ?? 30 } : {}),
       ...(s.categoria === "suporte" && s.custo_brl == null ? { publicTenderPerc: params.publicTenderPerc ?? 35 } : {}),
-      codigoProduto: codigo, tax: taxPorProduto(codigo),
+      codigoProduto: codigo, tax: taxPorProduto(codigo), ...(descritivoSku ? { descritivoSku } : {}),
       quantidade: l.quantidade, descontoPerc: l.descontoPerc,
       permiteQuantidade: s.permite_quantidade, quantidadeMaxima: s.quantidade_maxima,
       pisoRentabilidadePerc: s.piso_rentabilidade_perc ?? params.piso[s.categoria],
@@ -176,7 +180,7 @@ export interface SnapshotItem {
   linhaId: string; subscriptionId: string; partNumber: string; nome: string; categoria: CategoriaZbx; unidade: string;
   vendaUnitaria: number; listaUsd: number | null; listaBrl: number | null;
   descontos: Descontos; origemDesconto: OrigemDescontos;
-  codigoProduto: string; pisPerc: number | null; cofinsPerc: number | null; issPerc: number | null;
+  codigoProduto: string; descritivoSku?: string; pisPerc: number | null; cofinsPerc: number | null; issPerc: number | null;
   quantidade: number; descontoPerc: number; permiteQuantidade: boolean; quantidadeMaxima: number | null; pisoRentabilidadePerc: number | null;
 }
 export interface SnapshotZbx {
@@ -198,7 +202,7 @@ export function congelar(entradas: EntradaLinha[], g: GlobaisZbx, municipio: str
       vendaUnitaria: e.vendaUnitaria, listaUsd: e.listaUsd, listaBrl: e.listaBrl, descontos: { ...e.descontos }, origemDesconto: { ...e.origemDesconto },
       ...(e.publicTenderPerc != null ? { publicTenderPerc: e.publicTenderPerc } : {}),
       ...(e.custoDireto != null ? { custoDireto: e.custoDireto, margemPerc: e.margemPerc } : {}),
-      codigoProduto: e.codigoProduto, pisPerc: e.tax?.pisPerc ?? null, cofinsPerc: e.tax?.cofinsPerc ?? null, issPerc: e.tax?.issPerc ?? null,
+      codigoProduto: e.codigoProduto, ...(e.descritivoSku ? { descritivoSku: e.descritivoSku } : {}), pisPerc: e.tax?.pisPerc ?? null, cofinsPerc: e.tax?.cofinsPerc ?? null, issPerc: e.tax?.issPerc ?? null,
       quantidade: e.quantidade, descontoPerc: e.descontoPerc, permiteQuantidade: e.permiteQuantidade, quantidadeMaxima: e.quantidadeMaxima, pisoRentabilidadePerc: e.pisoRentabilidadePerc,
     })),
   };
@@ -211,7 +215,7 @@ export function entradasDoSnapshot(s: SnapshotZbx): EntradaLinha[] {
     descontos: { ...i.descontos }, origemDesconto: { ...i.origemDesconto },
     ...(i.publicTenderPerc != null ? { publicTenderPerc: i.publicTenderPerc } : {}),
     ...(i.custoDireto != null ? { custoDireto: i.custoDireto, margemPerc: i.margemPerc } : {}),
-    codigoProduto: i.codigoProduto, tax: i.pisPerc == null ? null : { pisPerc: i.pisPerc, cofinsPerc: i.cofinsPerc ?? 0, issPerc: i.issPerc ?? 0 },
+    codigoProduto: i.codigoProduto, ...(i.descritivoSku ? { descritivoSku: i.descritivoSku } : {}), tax: i.pisPerc == null ? null : { pisPerc: i.pisPerc, cofinsPerc: i.cofinsPerc ?? 0, issPerc: i.issPerc ?? 0 },
     quantidade: i.quantidade, descontoPerc: i.descontoPerc, permiteQuantidade: i.permiteQuantidade, quantidadeMaxima: i.quantidadeMaxima, pisoRentabilidadePerc: i.pisoRentabilidadePerc,
   }));
 }
@@ -265,6 +269,7 @@ export function diferencasParametros(snap: SnapshotZbx, vivo: EntradaLinha[], g:
     if ((i.custoDireto ?? null) !== (e.custoDireto ?? null)) out.push(`${e.partNumber}: custo alterado`);
     if (i.vendaUnitaria !== e.vendaUnitaria) out.push(`${e.partNumber}: venda alterada`);
     if (i.listaUsd !== e.listaUsd || i.listaBrl !== e.listaBrl) out.push(`${e.partNumber}: lista alterada`);
+    if (i.codigoProduto !== e.codigoProduto) out.push(`${e.partNumber}: código de produto ${i.codigoProduto} → ${e.codigoProduto}`);
     if (i.pisPerc !== (e.tax?.pisPerc ?? null) || i.cofinsPerc !== (e.tax?.cofinsPerc ?? null) || i.issPerc !== (e.tax?.issPerc ?? null)) out.push(`${e.partNumber}: alíquotas alteradas`);
   }
   return out;

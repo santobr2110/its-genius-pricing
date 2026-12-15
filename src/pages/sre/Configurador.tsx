@@ -1,4 +1,5 @@
 import PrecoClienteDetalhado from "@/components/PrecoClienteDetalhado";
+import SeloSkuADefinir from "@/components/financeiro/SeloSku";
 import PrecoReformaInfo from "@/components/PrecoReformaInfo";
 import { parcelasDeLinhas } from "@/lib/pricing/reformaTributaria";
 import { useMemo, useState } from "react";
@@ -270,7 +271,7 @@ function LinhaEditor({ r, linha, ativos, onChange, onRemove }: {
         <div className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0"><Timer className="h-4 w-4" /></div>
         <div className="min-w-0 flex-1">
           <p className="font-medium truncate">{e.nome}</p>
-          <p className="text-[11px] text-muted-foreground">{e.partNumber}{e.codigoProduto ? ` · produto ${e.codigoProduto}` : ""}</p>
+          <p className="text-[11px] text-muted-foreground">{e.partNumber}{e.codigoProduto ? ` · produto ${e.codigoProduto}` : ""} <SeloSkuADefinir codigo={e.codigoProduto} /></p>
         </div>
         <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">{hrs(e.horasExecucao)}</Badge>
       </div>

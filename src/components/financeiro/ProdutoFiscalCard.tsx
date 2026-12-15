@@ -8,7 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Package, MapPin, Settings } from "lucide-react";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { useTaxCodes } from "@/hooks/useTaxCodes";
-import { resolveTaxRates, codigoServeOferta, type OfertaFiscal } from "@/lib/pricing/taxRates";
+import { resolveTaxRates, codigoServeOferta, substituidosPorUltimo, type OfertaFiscal } from "@/lib/pricing/taxRates";
 import { useAuth } from "@/contexts/AuthContext";
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -33,7 +33,7 @@ interface Props {
 export default function ProdutoFiscalCard({ storagePrefix, current, onApply, oferta, codigo: codigoCtl, municipio: municipioCtl, onChange, codigoPadrao }: Props) {
   const { codes, rates, loading } = useTaxCodes();
   const auth = useAuth() as { isAdmin?: boolean };
-  const ativos = useMemo(() => codes.filter((c) => c.ativo && codigoServeOferta(c, oferta)), [codes, oferta]);
+  const ativos = useMemo(() => substituidosPorUltimo(codes.filter((c) => c.ativo && codigoServeOferta(c, oferta))), [codes, oferta]);
   const municipios = useMemo(() => Array.from(new Set(rates.map((r) => r.municipio))).sort(), [rates]);
 
   const [codigoLs, setCodigoLs] = usePersistentState<string>(`${storagePrefix}.codigoProduto`, "");
@@ -90,7 +90,8 @@ export default function ProdutoFiscalCard({ storagePrefix, current, onApply, ofe
                     {ativos.map((c) => (
                       <SelectItem key={c.id} value={c.codigo}>
                         <span className="font-mono text-xs mr-2">{c.codigo}</span>
-                        <span className="text-xs">{c.nome}</span>
+                        <span className="text-xs">{c.descritivo_sku || c.nome}</span>
+                        {c.substituido_por && <Badge variant="secondary" className="ml-2 text-[10px] font-normal text-muted-foreground">substituído por {c.substituido_por}</Badge>}
                       </SelectItem>
                     ))}
                   </SelectContent>

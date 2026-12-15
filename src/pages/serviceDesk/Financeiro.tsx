@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import SeloSkuADefinir from "@/components/financeiro/SeloSku";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
@@ -79,7 +80,7 @@ function ProdutoFiscal() {
       </CardHeader>
       <CardContent className="grid gap-3 md:grid-cols-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">SKU · Smart Service Desk</Label>
+          <Label className="text-xs flex items-center gap-2">SKU · Smart Service Desk <SeloSkuADefinir codigo={v} /></Label>
           <Select value={v || undefined} disabled={!pode} onValueChange={setV}>
             <SelectTrigger className="h-9 font-mono text-xs [&>span]:truncate"><SelectValue placeholder={codigos.length ? "Escolha o SKU" : "Nenhum SKU marcado"} /></SelectTrigger>
             <SelectContent className="w-[min(34rem,90vw)]">

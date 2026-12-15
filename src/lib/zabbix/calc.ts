@@ -35,6 +35,8 @@ export interface ZabbixParams {
   cambioUsd: number; retencaoPerc: number; comissaoFixaPerc: number | null;
   irpjCsllConvencao: string; encFinancPerc: number;
   produtos: { suporte: string; academy: string };
+  /** Ligado: o Academy usa os SKUs de SKU_ACADEMY nas cotações novas (parâmetro academy_sku_ativo). */
+  academySkuAtivo?: boolean;
   piso: { suporte: number | null; academy: number | null };
   validadeDias: number; exibirLista: boolean;
   descontos: Record<CategoriaZbx, Descontos>;
@@ -64,6 +66,9 @@ export function resolveDescontos(
   return { ro, semRo, pgto30Ro, pgto30SemRo, origem: { ro: oRo, semRo: oSem, pgto30Ro: o30, pgto30SemRo: o30s } };
 }
 
+/** SKU do Zabbix Academy por part number; só vale com academy_sku_ativo ligado. */
+export const SKU_ACADEMY: Record<string, string> = { "ACA-ZBX-ANN": "ITS-OBS-ZAC-ANL", "ACA-ZBX-IND": "ITS-OBS-ZAC-AVL" };
+
 export function paramsFromRows(rows: { key: string; value: unknown }[]): ZabbixParams {
   const m = new Map(rows.map((r) => [r.key, r.value]));
   const n = (k: string, d: number) => (m.has(k) && m.get(k) !== null && Number.isFinite(Number(m.get(k))) ? Number(m.get(k)) : d);
@@ -77,6 +82,7 @@ export function paramsFromRows(rows: { key: string; value: unknown }[]): ZabbixP
     irpjCsllConvencao: (m.get("irpj_csll_convencao") as string) || "padrao_site",
     encFinancPerc: n("encargos_financeiros_perc", 0),
     produtos: { suporte: (m.get("produto_suporte") as string) || "ZBX", academy: (m.get("produto_academy") as string) || "ZBX" },
+    academySkuAtivo: m.get("academy_sku_ativo") === true,
     piso: { suporte: nOpt("piso_rentabilidade_suporte"), academy: nOpt("piso_rentabilidade_academy") },
     validadeDias: n("validade_proposta_dias", 15),
     exibirLista: m.get("exibir_lista_na_proposta") === true,

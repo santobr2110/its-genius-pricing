@@ -16,6 +16,8 @@ export interface FiscalSnapshotITO {
   composicao: string;
   codigo: string;
   sku: string;
+  /** Descritivo do código SKU (cotações novas; ausente nas congeladas antes dos SKUs). */
+  descritivoSku?: string;
   municipio: string;
   dataRef: string;
   pisPerc: number;
@@ -39,7 +41,8 @@ export function resolverFiscalITO(state: ITSMState, vinculos: VinculosFiscaisITO
   if (!produto) return null;
   const r = resolveTaxRates(codigo, municipio, dataRef, codes, rates);
   if (!r) return null;
-  return { composicao, codigo, sku: produto.nome, municipio, dataRef, pisPerc: r.pisPerc, cofinsPerc: r.cofinsPerc, issPerc: r.issPerc };
+  const descritivoSku = produto.descritivo_sku?.trim();
+  return { composicao, codigo, sku: produto.nome, ...(descritivoSku ? { descritivoSku } : {}), municipio, dataRef, pisPerc: r.pisPerc, cofinsPerc: r.cofinsPerc, issPerc: r.issPerc };
 }
 
 /** Cotações antigas não são migradas implicitamente; snapshots íntegros não seguem o cadastro vivo. */

@@ -31,6 +31,8 @@ export interface EntradaItemPh {
   itemId: string; fase: string | null; rotulo: string; nivelNome: string; tecnologias: string[];
   horas: number; custoHora: number; pctGp: number; custoHoraGp: number;
   rentabilidadeAlvoPerc: number; descontoPerc: number; codigoProduto: string; tax: TaxPercs | null; ausente?: boolean;
+  /** Descritivo do código SKU, congelado com o item (ausente nos códigos antigos). */
+  descritivoSku?: string;
 }
 export interface CampanhaAplicada { id: string; nome: string; descontoPerc: number }
 export interface GlobaisPh {
@@ -45,11 +47,13 @@ export function pctGpDaCotacao(c: ConfigPh, p: PhParams): number {
 export function montarEntradas(
   modalidade: Modalidade, linhas: LinhaPacotePh[], atividades: AtividadePh[], niveis: PhNivel[], tecs: PhTecnologia[],
   params: PhParams, pctGp: number, rentabilidadePerc: number, taxPorProduto: (c: string) => TaxPercs | null,
+  descritivoPorProduto?: (c: string) => string | undefined,
 ): EntradaItemPh[] {
   const nv = new Map(niveis.map((n) => [n.id, n]));
   const tc = new Map(tecs.map((t) => [t.id, t]));
   const cod = params.produtoPadrao; const tax = taxPorProduto(cod);
-  const base = { pctGp, custoHoraGp: params.custoHoraGp, rentabilidadeAlvoPerc: rentabilidadePerc, codigoProduto: cod, tax };
+  const descritivoSku = descritivoPorProduto?.(cod);
+  const base = { pctGp, custoHoraGp: params.custoHoraGp, rentabilidadeAlvoPerc: rentabilidadePerc, codigoProduto: cod, tax, ...(descritivoSku ? { descritivoSku } : {}) };
   if (modalidade === "pacote") {
     return linhas.map((l) => {
       const n = nv.get(l.nivelId);
@@ -165,6 +169,7 @@ export function diferencasParametrosPh(s: SnapshotPh, vivo: EntradaItemPh[], g: 
   for (const e of vivo) {
     const i = s.itens.find((x) => x.itemId === e.itemId); if (!i) continue;
     if (i.custoHora !== e.custoHora || i.custoHoraGp !== e.custoHoraGp) out.push(`${e.rotulo}: custo-hora alterado`);
+    if (i.codigoProduto !== e.codigoProduto) out.push(`Código de produto ${i.codigoProduto} → ${e.codigoProduto}`);
     if (JSON.stringify(i.tax) !== JSON.stringify(e.tax)) out.push(`${e.rotulo}: alíquotas alteradas`);
   }
   return Array.from(new Set(out));

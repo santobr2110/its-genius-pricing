@@ -53,6 +53,8 @@ export interface LinhaResultado {
   alunosBase?: number | null;
   /** Produto fiscal vinculado à linha (define as alíquotas). */
   codigoProduto?: string;
+  /** Descritivo do código SKU, congelado com o resultado (ausente nos códigos antigos). */
+  descritivoSku?: string;
   tax?: TaxPercs;
 }
 
@@ -82,6 +84,7 @@ export function computeCarrinho(
   tax: { pisPerc: number; cofinsPerc: number; issPerc: number }, irpjCsllPerc: number, tiers: ComissaoTier[],
   /** Alíquotas por produto fiscal; quando informado, cada linha usa o produto da sua condição. */
   taxPorProduto?: (codigo: string) => TaxPercs | null,
+  descritivoPorProduto?: (codigo: string) => string | undefined,
 ): CarrinhoResultado {
   const byId = new Map(courses.map((c) => [c.id, c]));
   const cascataGeral: CascataParams = {
@@ -113,6 +116,8 @@ export function computeCarrinho(
     if (original?.slug === "zcs" && !linha.somenteExame) avisos.push("Pré-requisito: conhecimentos básicos de Linux.");
     const modalidade: Modalidade = curso.tipo === "exame" ? "turma_aberta" : linha.modalidade;
     const codigoProduto = produtoTRN(linha.modalidade, curso.tipo === "exame" || linha.somenteExame, params.produtos);
+    const descritivoSku = descritivoPorProduto?.(codigoProduto);
+    const sku = descritivoSku ? { descritivoSku } : {};
     const taxL: TaxPercs = taxPorProduto ? (taxPorProduto(codigoProduto) ?? { pisPerc: 0, cofinsPerc: 0, issPerc: 0 }) : tax;
     const cascataBase: CascataParams = { ...cascataGeral, ...taxL };
     const fixos = { ...fixosGeral, ...taxL };
@@ -126,7 +131,7 @@ export function computeCarrinho(
     if (curso.tipo === "exame" && !(Number(curso.valor_fabricante) > 0)) custoBase.erros.push("Exame sem valor do fabricante cadastrado.");
     if (taxPorProduto && !taxPorProduto(codigoProduto)) custoBase.erros.push(`Produto ${codigoProduto} sem alíquotas para o município.`);
     if (custoBase.erros.length) {
-      return { linha, curso, cursoOriginal: original, custo: custoBase, preco: null, descontoEfetivoPerc: 0, precoFinal: 0, precoFinalPorAluno: 0, rentabilidadePerc: 0, comissaoPerc: 0, lucro: 0, avisos, curva: [], codigoProduto, tax: taxL };
+      return { linha, curso, cursoOriginal: original, custo: custoBase, preco: null, descontoEfetivoPerc: 0, precoFinal: 0, precoFinalPorAluno: 0, rentabilidadePerc: 0, comissaoPerc: 0, lucro: 0, avisos, curva: [], codigoProduto, ...sku, tax: taxL };
     }
     const precoBase = computePreco(custoBase.custoTurma, base, cascataBase, params.arredondamentoPrecoAluno, params.retencaoPerc ?? 0);
     const fator = porVaga ? vagas / base : 1;
@@ -146,7 +151,7 @@ export function computeCarrinho(
     if (curso.piso_preco_aluno != null && porAluno < curso.piso_preco_aluno) avisos.push("Preço por aluno abaixo do piso cadastrado.");
     const curva = porVaga ? curvaPorAluno(curso, params, cascataBase) : [];
     return { linha, curso, cursoOriginal: original, custo, preco, descontoEfetivoPerc, precoFinal: d.precoFinal, precoFinalPorAluno: porAluno,
-      rentabilidadePerc: d.rentabilidadePerc, comissaoPerc: d.comissaoPerc, retencaoPerc: params.retencaoPerc ?? 0, lucro: d.lucro, avisos, curva, alunosBase: porVaga ? base : null, codigoProduto, tax: taxL };
+      rentabilidadePerc: d.rentabilidadePerc, comissaoPerc: d.comissaoPerc, retencaoPerc: params.retencaoPerc ?? 0, lucro: d.lucro, avisos, curva, alunosBase: porVaga ? base : null, codigoProduto, ...sku, tax: taxL };
   });
 
   const ok = res.filter((r) => r.preco);
