@@ -1,3 +1,8 @@
+# Exportar conteúdo das propostas em HTML
+- [x] 15/12/2026: botão "Exportar conteúdo (HTML)" na aba Conteúdo de Treinamento, Subscrições Zabbix e Consultivo SRE (só administrador da oferta); zip com um HTML por item, _comum.html, index.html com Copiar HTML e manifesto.csv; 609 testes sem atualizar snapshot; baixado nas três telas (17, 11 e 27 itens) e botão de copiar conferido.
+- [ ] Não conferido: usuário sem a permissão de administração (a página Configurações já é bloqueada) e colagem no Pactuo. A matriz de níveis do suporte Zabbix não entra no pacote (não é texto proposta_*); aguarda o usuário dizer se quer.
+- [ ] Pendências de cadastro que a exportação mostrou: opcionais de HA do Zabbix (6 campos vazios cada), Academy (trechos [A CONFIRMAR: …]), 9 pacotes SRE específicos sem conteúdo, e no SRE os parâmetros de diferenciais/quem somos e prazo de pagamento vazios.
+
 # BodyShop — Exportar cargos e salários em xlsx
 - [x] 15/12/2026: botão "Exportar xlsx" em Configurações › Cargos (só page.prof.admin), quatro abas, valores vindos do motor; 602 testes sem atualizar snapshot; planilha baixada pela tela e conferida (39 cargos, 234 linhas cargo × faixa).
 - [ ] Não conferido na tela: usuário só com page.prof.view (a página Configurações já é bloqueada para ele) e comparação visual com o Configurador (coberta por teste, mesma conta do motor).

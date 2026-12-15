@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { ZabbixContent } from "@/lib/zabbix/calc";
+import ExportarConteudoHtml from "@/components/admin/ExportarConteudoHtml";
 import type { ZbxCadastro } from "@/hooks/useZabbixCadastro";
 
 const CAMPOS: { k: keyof ZabbixContent; label: string; longo?: boolean }[] = [
@@ -26,7 +27,7 @@ const CAMPOS: { k: keyof ZabbixContent; label: string; longo?: boolean }[] = [
   { k: "link_mais_informacoes", label: "Link para mais informações" },
 ];
 
-export default function ZbxConteudoTab({ subs, contents, refresh }: ZbxCadastro) {
+export default function ZbxConteudoTab({ subs, contents, params, refresh }: ZbxCadastro) {
   const [sel, setSel] = useState<string>(subs[0]?.id ?? "");
   const atual = contents.find((c) => c.subscription_id === sel);
   const [d, setD] = useState<ZabbixContent | null>(null);
@@ -47,7 +48,10 @@ export default function ZbxConteudoTab({ subs, contents, refresh }: ZbxCadastro)
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Conteúdo da proposta</CardTitle>
-          <Button size="sm" onClick={salvar} disabled={!d}>Salvar</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportarConteudoHtml permissao="page.zbx.admin" oferta="zabbix" montar={(lib, descritivoSku) => lib.conteudoZabbix({ subs, contents, params, descritivoSku })} />
+            <Button size="sm" onClick={salvar} disabled={!d}>Salvar</Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <Select value={sel} onValueChange={setSel}>

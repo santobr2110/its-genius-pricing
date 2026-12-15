@@ -11,6 +11,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { ModuloCronograma, TrainingCourseContent } from "@/lib/treinamento/types";
+import ExportarConteudoHtml from "@/components/admin/ExportarConteudoHtml";
 import type { CadastroProps } from "./TreinamentoAdminTab";
 
 const CAMPOS: { k: keyof TrainingCourseContent; label: string; long?: boolean }[] = [
@@ -35,7 +36,7 @@ const novoConteudo = (course_id: string): TrainingCourseContent => ({
   cronograma: [], habilidades: [], impacto_organizacional: null, impacto_individual: null, a_confirmar: false,
 });
 
-export default function ConteudoTab({ courses, contents, refresh }: CadastroProps) {
+export default function ConteudoTab({ courses, contents, comboItems, params, refresh }: CadastroProps) {
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const curso = courses.find((c) => c.id === courseId);
   const [ct, setCt] = useState<TrainingCourseContent | null>(null);
@@ -63,7 +64,10 @@ export default function ConteudoTab({ courses, contents, refresh }: CadastroProp
         <CardHeader className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">Conteúdo da proposta</CardTitle>
-            <Button onClick={salvar}>Salvar conteúdo</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <ExportarConteudoHtml permissao="page.trn.admin" oferta="treinamento" montar={(lib, descritivoSku) => lib.conteudoTreinamento({ courses, contents, comboItems, params, descritivoSku })} />
+              <Button onClick={salvar}>Salvar conteúdo</Button>
+            </div>
           </div>
           <Select value={courseId} onValueChange={setCourseId}>
             <SelectTrigger><SelectValue /></SelectTrigger>

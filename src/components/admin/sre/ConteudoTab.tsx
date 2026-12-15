@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { SreContent } from "@/lib/sre/calc";
 import { CAMPOS_ESPECIFICO_SRE, tipoPacoteSre } from "@/lib/sre/proposta";
+import ExportarConteudoHtml from "@/components/admin/ExportarConteudoHtml";
 import type { SreCadastro } from "@/hooks/useSreCadastro";
 
 const COMUNS = [
@@ -79,7 +80,10 @@ export default function SreConteudoTab(cad: SreCadastro) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Conteúdo do pacote</CardTitle>
-          <Button size="sm" onClick={salvar} disabled={!d}>Salvar</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportarConteudoHtml permissao="page.sre.admin" oferta="consultivo-sre" montar={(lib, descritivoSku) => lib.conteudoSre({ pacotes, contents, params: cad.params, descritivoSku })} />
+            <Button size="sm" onClick={salvar} disabled={!d}>Salvar</Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <Select value={sel} onValueChange={setSel}>
