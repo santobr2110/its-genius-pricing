@@ -1,6 +1,6 @@
 // Fragmentos HTML do conteúdo de proposta, para colar em outro sistema (Pactuo):
 // só estilo inline, sem classes, CSS, scripts, imagens ou fontes externas. Todo texto do cadastro é escapado.
-export type OfertaHtml = "treinamento" | "zabbix" | "consultivo-sre";
+export type OfertaHtml = "treinamento" | "zabbix" | "consultivo-sre" | "bodyshop";
 
 export interface ItemHtml {
   oferta: OfertaHtml;
@@ -15,6 +15,14 @@ export interface ItemHtml {
   html: string;
   /** SKU que passará a valer (Zabbix Academy com a troca ainda desligada). */
   skuFuturo?: string | null;
+  /** Variação do item (BodyShop: senioridade, nível e área). */
+  variante?: string;
+  /** Ausente = ativo. Itens inativos saem com o selo "Inativo" no índice. */
+  ativo?: boolean;
+  /** Agrupa os cartões do índice (BodyShop: área). */
+  grupo?: string;
+  /** Colunas a mais no manifesto, depois das colunas comuns. */
+  extrasManifesto?: Record<string, string>;
 }
 export interface ResultadoConteudo { itens: ItemHtml[]; comum: ItemHtml[] }
 export type DescritivoSku = (codigo: string) => string | undefined;
@@ -81,6 +89,13 @@ export class Fragmento {
     if (temPendencia(t)) this.pendente(rotulo);
     this.rotulo(rotulo);
     this.partes.push(modo === "link" ? linkHtml(t) : textoHtml(t, modo));
+    return this;
+  }
+  /** Corpo de um bloco cujo título já é o rótulo do campo. */
+  campoSemRotulo(rotulo: string, texto: unknown, modo: "auto" | "lista" = "auto") {
+    if (vazio(texto)) return this;
+    if (temPendencia(texto)) this.pendente(rotulo);
+    this.partes.push(textoHtml(String(texto), modo));
     return this;
   }
   lista(rotulo: string | null, itens: string[]) {

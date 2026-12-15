@@ -11,8 +11,8 @@ import type { DescritivoSku, OfertaHtml, ResultadoConteudo } from "@/lib/conteud
 type Lib = typeof import("@/lib/conteudoHtml");
 
 /** Baixa o .zip com o conteúdo de proposta em HTML (todos os itens ativos). Só para o administrador da oferta. */
-export default function ExportarConteudoHtml({ permissao, oferta, montar }: {
-  permissao: PermissionKey; oferta: OfertaHtml; montar: (lib: Lib, descritivoSku: DescritivoSku) => ResultadoConteudo;
+export default function ExportarConteudoHtml({ permissao, oferta, montar, unidade = ["item exportado", "itens exportados"] }: {
+  permissao: PermissionKey; oferta: OfertaHtml; unidade?: [string, string]; montar: (lib: Lib, descritivoSku: DescritivoSku) => ResultadoConteudo;
 }) {
   const { can } = useAuth();
   const tax = useTaxCodes();
@@ -27,7 +27,7 @@ export default function ExportarConteudoHtml({ permissao, oferta, montar }: {
       const a = document.createElement("a"); a.href = url; a.download = pacote.nomeArquivo;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast.success(`${pacote.itens} ${pacote.itens === 1 ? "item exportado" : "itens exportados"}, ${pacote.pendencias} ${pacote.pendencias === 1 ? "pendência" : "pendências"}`);
+      toast.success(`${pacote.itens} ${pacote.itens === 1 ? unidade[0] : unidade[1]}, ${pacote.pendencias} ${pacote.pendencias === 1 ? "pendência" : "pendências"}`);
     } catch (e) { toast.error(`Não foi possível exportar o conteúdo: ${(e as Error).message}`); }
     setBusy(false);
   };

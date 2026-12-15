@@ -1,3 +1,8 @@
+# BodyShop — Exportar conteúdo de proposta em HTML
+- [x] 15/12/2026: botão "Exportar conteúdo (HTML)" em Configurações › Conteúdo (só page.prof.admin); um HTML por cargo × nível, ativos e inativos, índice agrupado por área, manifesto com área, nível, senioridade, observações e campos vazios; 615 testes sem atualizar snapshot; baixado pela tela (39 cargos) e Copiar HTML conferido.
+- [ ] Cadastro: "Escopo de atuação" está vazio nos 39 cargos (a proposta imprime [A CONFIRMAR] nesse campo). Aguarda o usuário preencher.
+- [ ] Não conferido: usuário sem page.prof.admin (a página Configurações já é bloqueada) e comparação com um PowerPoint emitido.
+
 # Exportar conteúdo das propostas em HTML
 - [x] 15/12/2026: botão "Exportar conteúdo (HTML)" na aba Conteúdo de Treinamento, Subscrições Zabbix e Consultivo SRE (só administrador da oferta); zip com um HTML por item, _comum.html, index.html com Copiar HTML e manifesto.csv; 609 testes sem atualizar snapshot; baixado nas três telas (17, 11 e 27 itens) e botão de copiar conferido.
 - [ ] Não conferido: usuário sem a permissão de administração (a página Configurações já é bloqueada) e colagem no Pactuo. A matriz de níveis do suporte Zabbix não entra no pacote (não é texto proposta_*); aguarda o usuário dizer se quer.

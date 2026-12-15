@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { BodyshopContent } from "@/lib/bodyshop/calc";
+import ExportarConteudoHtml from "@/components/admin/ExportarConteudoHtml";
 import type { BsCadastro } from "@/hooks/useBodyshopCadastro";
 
 const CAMPOS: { k: keyof BodyshopContent; label: string; ajuda?: string }[] = [
@@ -22,7 +23,7 @@ const CAMPOS: { k: keyof BodyshopContent; label: string; ajuda?: string }[] = [
   { k: "observacoes", label: "Observações" },
 ];
 
-export default function BsConteudoTab({ cargos, contents, refresh }: BsCadastro) {
+export default function BsConteudoTab({ cargos, contents, params, refresh }: BsCadastro) {
   const [sel, setSel] = useState<string>(cargos[0]?.id ?? "");
   const atual = contents.find((c) => c.cargo_id === sel);
   const [d, setD] = useState<BodyshopContent | null>(null);
@@ -42,7 +43,10 @@ export default function BsConteudoTab({ cargos, contents, refresh }: BsCadastro)
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Conteúdo da proposta</CardTitle>
-          <Button size="sm" onClick={salvar} disabled={!d}>Salvar</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ExportarConteudoHtml permissao="page.prof.admin" oferta="bodyshop" unidade={["cargo exportado", "cargos exportados"]} montar={(lib, descritivoSku) => lib.conteudoBodyshop(cargos, contents, params, descritivoSku)} />
+            <Button size="sm" onClick={salvar} disabled={!d}>Salvar</Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <Select value={sel} onValueChange={setSel}>
