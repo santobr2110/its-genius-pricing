@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { inserirComCodigoLivre } from "@/lib/pricing/codigoCotacao";
 import { useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,10 +55,9 @@ export function usePhCotacoes() {
       res = { id, codigo: atual.quote_code as string | null };
     } else {
       const { data: codes } = await supabase.from("pricing_presets").select("quote_code").like("quote_code", "ITS-PH-%");
-      const quote_code = proximoCodigoPh((codes ?? []).map((c) => c.quote_code));
-      const { data, error } = await supabase.from("pricing_presets").insert({ user_id: user.id, name, client_name: clientName || null, ...extra,
-        payload: payload as never, group_slug: PH_GROUP, offering_slug: PH_OFFERING, quote_code }).select("id").single();
-      if (error) throw error;
+      const { data, codigo: quote_code } = await inserirComCodigoLivre(proximoCodigoPh((codes ?? []).map((c) => c.quote_code)), (quote_code) =>
+        supabase.from("pricing_presets").insert({ user_id: user.id, name, client_name: clientName || null, ...extra,
+        payload: payload as never, group_slug: PH_GROUP, offering_slug: PH_OFFERING, quote_code }).select("id").single());
       res = { id: data.id as string, codigo: quote_code };
     }
     // Biblioteca: uma candidata por cotação (atualizada enquanto não for publicada).

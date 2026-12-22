@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { inserirComCodigoLivre } from "@/lib/pricing/codigoCotacao";
 import { useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,12 +60,11 @@ export function useZabbixCotacoes() {
       return { id, codigo: atual.quote_code as string | null };
     }
     const { data: codes } = await supabase.from("pricing_presets").select("quote_code").like("quote_code", "ITS-ZBX-%");
-    const quote_code = proximoCodigoZBX((codes ?? []).map((c) => c.quote_code));
-    const { data, error } = await supabase.from("pricing_presets").insert({
+    const { data, codigo: quote_code } = await inserirComCodigoLivre(proximoCodigoZBX((codes ?? []).map((c) => c.quote_code)), (quote_code) =>
+      supabase.from("pricing_presets").insert({
       user_id: user.id, name, client_name: clientName || null, ...extra, payload: payload as never,
       group_slug: ZBX_GROUP, offering_slug: ZBX_OFFERING, quote_code,
-    }).select("id").single();
-    if (error) throw error;
+    }).select("id").single());
     await refresh();
     return { id: data.id as string, codigo: quote_code };
   }, [user, refresh]);
