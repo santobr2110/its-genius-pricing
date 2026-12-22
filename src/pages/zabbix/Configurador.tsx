@@ -328,6 +328,7 @@ function LinhaEditor({ r, linha, ativos, quantidadeLivre, onChange, onRemove }: 
       )}
 
       {ok && f && <PrecoClienteDetalhado parcelas={[{ preco: r.precoFinal, ...f }]} titulo="Preço do item" />}
+      {ok && e.custoNegociado && <p className="text-xs rounded-md bg-muted/50 p-2">Custo efetivo negociado: {brl(e.custoNegociado.efetivoBrl)} por unidade, já após todas as condições do fornecedor. {e.custoNegociado.intermediarioBrl != null && <>Valor intermediário: {brl(e.custoNegociado.intermediarioBrl)}. </>}{e.custoNegociado.motivo} Reavaliar com os parâmetros atuais substitui esta condição pelo catálogo.</p>}
       {ok && f && (
         <Collapsible>
           <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline"><ChevronDown className="h-3.5 w-3.5" /> Detalhes do cálculo</CollapsibleTrigger>
@@ -338,6 +339,7 @@ function LinhaEditor({ r, linha, ativos, quantidadeLivre, onChange, onRemove }: 
             <M l={`= Custo ${r.publicTender ? "Public Tender" : temRO ? "com RO" : "sem RO"}`} v={brl(r.listaUnitariaBrl * (1 - r.descBasePerc / 100))} />
             {r.descPgtoPerc > 0 && <M neg l={`(−) Pagamento 30 dias ${r.descPgtoPerc}%${tagOrigem(temRO ? "pgto30Ro" : "pgto30SemRo")}`} v={`− ${brl(r.listaUnitariaBrl * (1 - r.descBasePerc / 100) * r.descPgtoPerc / 100)}`} />}
             </>}
+            {e.custoNegociado && <M l="Condição negociada · custo efetivo após todos os descontos" v={brl(e.custoNegociado.efetivoBrl)} />}
             <M strong l="= Custo unitário" v={brl(r.custoUnitario)} />
             <M l={`× Quantidade ${e.quantidade}`} v={brl(r.custoLinha)} />
             <div className="h-2" />

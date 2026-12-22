@@ -22,6 +22,8 @@ export interface CenarioCusto { temRO: boolean; pagamento30d: boolean; publicTen
 
 /** Tudo o que o cálculo precisa, já resolvido e livre de acesso a banco. */
 export interface EntradaLinha {
+  /** Condição negociada e congelada da cotação, já após todos os descontos do fornecedor. */
+  custoNegociado?: { efetivoBrl: number; intermediarioBrl?: number; motivo: string };
   publicTenderPerc?: number;
   /** SKU de custo direto em R$: sem descontos de fabricante; preço = cascata(custo, margem). */
   custoDireto?: number | null; margemPerc?: number;
@@ -93,6 +95,7 @@ export function descontosDoCenario(e: EntradaLinha, cen: CenarioCusto) {
 
 export function custoUnitario(e: EntradaLinha, cen: CenarioCusto): number {
   if (e.custoDireto != null) return e.custoDireto;
+  if (e.custoNegociado) return e.custoNegociado.efetivoBrl;
   const lista = e.listaUsd != null ? e.listaUsd * e.cambio : (e.listaBrl ?? 0);
   const { base, pgto } = descontosDoCenario(e, cen);
   return lista * (1 - base / 100) * (1 - pgto / 100);
@@ -119,6 +122,7 @@ export function computeLinha(e: EntradaLinha, g: GlobaisZbx, tiers: ComissaoTier
   else if (!e.permiteQuantidade && q > 1) erros.push("Esta subscrição não permite quantidade maior que 1.");
   else if (e.quantidadeMaxima != null && q > e.quantidadeMaxima) erros.push(`Quantidade acima do limite de ${e.quantidadeMaxima}.`);
   if (!e.ausente && !e.tax) erros.push(`Produto ${e.codigoProduto} sem alíquotas para o município.`);
+  if (e.custoNegociado && (!Number.isFinite(e.custoNegociado.efetivoBrl) || e.custoNegociado.efetivoBrl < 0)) erros.push("Custo negociado deve ser um valor válido maior ou igual a zero.");
   const listaUnitariaBrl = e.custoDireto != null ? e.custoDireto : e.listaUsd != null ? e.listaUsd * e.cambio : (e.listaBrl ?? 0);
   const { base: descBasePerc, pgto: descPgtoPerc, publicTender, temRO } = descontosDoCenario(e, cen);
   if (publicTender && (!Number.isFinite(descBasePerc) || descBasePerc < 0 || descBasePerc > 100)) erros.push("Desconto Public Tender deve estar entre 0% e 100%.");
@@ -176,6 +180,7 @@ export function computeCarrinhoZbx(entradas: EntradaLinha[], g: GlobaisZbx, tier
 // ---------- Snapshot (congelamento da cotação salva) ----------
 
 export interface SnapshotItem {
+  custoNegociado?: EntradaLinha["custoNegociado"];
   publicTenderPerc?: number; custoDireto?: number | null; margemPerc?: number;
   linhaId: string; subscriptionId: string; partNumber: string; nome: string; categoria: CategoriaZbx; unidade: string;
   vendaUnitaria: number; listaUsd: number | null; listaBrl: number | null;
@@ -201,6 +206,7 @@ export function congelar(entradas: EntradaLinha[], g: GlobaisZbx, municipio: str
       linhaId: e.linhaId, subscriptionId: e.subscriptionId, partNumber: e.partNumber, nome: e.nome, categoria: e.categoria, unidade: e.unidade,
       vendaUnitaria: e.vendaUnitaria, listaUsd: e.listaUsd, listaBrl: e.listaBrl, descontos: { ...e.descontos }, origemDesconto: { ...e.origemDesconto },
       ...(e.publicTenderPerc != null ? { publicTenderPerc: e.publicTenderPerc } : {}),
+      ...(e.custoNegociado ? { custoNegociado: { ...e.custoNegociado } } : {}),
       ...(e.custoDireto != null ? { custoDireto: e.custoDireto, margemPerc: e.margemPerc } : {}),
       codigoProduto: e.codigoProduto, ...(e.descritivoSku ? { descritivoSku: e.descritivoSku } : {}), pisPerc: e.tax?.pisPerc ?? null, cofinsPerc: e.tax?.cofinsPerc ?? null, issPerc: e.tax?.issPerc ?? null,
       quantidade: e.quantidade, descontoPerc: e.descontoPerc, permiteQuantidade: e.permiteQuantidade, quantidadeMaxima: e.quantidadeMaxima, pisoRentabilidadePerc: e.pisoRentabilidadePerc,
@@ -214,6 +220,7 @@ export function entradasDoSnapshot(s: SnapshotZbx): EntradaLinha[] {
     vendaUnitaria: i.vendaUnitaria, listaUsd: i.listaUsd, listaBrl: i.listaBrl, cambio: s.cambio,
     descontos: { ...i.descontos }, origemDesconto: { ...i.origemDesconto },
     ...(i.publicTenderPerc != null ? { publicTenderPerc: i.publicTenderPerc } : {}),
+    ...(i.custoNegociado ? { custoNegociado: { ...i.custoNegociado } } : {}),
     ...(i.custoDireto != null ? { custoDireto: i.custoDireto, margemPerc: i.margemPerc } : {}),
     codigoProduto: i.codigoProduto, ...(i.descritivoSku ? { descritivoSku: i.descritivoSku } : {}), tax: i.pisPerc == null ? null : { pisPerc: i.pisPerc, cofinsPerc: i.cofinsPerc ?? 0, issPerc: i.issPerc ?? 0 },
     quantidade: i.quantidade, descontoPerc: i.descontoPerc, permiteQuantidade: i.permiteQuantidade, quantidadeMaxima: i.quantidadeMaxima, pisoRentabilidadePerc: i.pisoRentabilidadePerc,
@@ -264,6 +271,7 @@ export function diferencasParametros(snap: SnapshotZbx, vivo: EntradaLinha[], g:
   for (const e of vivo) {
     const i = snap.itens.find((x) => x.linhaId === e.linhaId);
     if (!i) continue;
+    if (i.custoNegociado && !e.custoNegociado) out.push(`${e.partNumber}: reavaliar substitui o custo negociado pelo custo do catálogo`);
     if (g.cenario.publicTender && e.categoria === "suporte" && (i.publicTenderPerc ?? 35) !== e.publicTenderPerc) out.push(`${e.partNumber}: Public Tender ${i.publicTenderPerc ?? 35}% → ${e.publicTenderPerc}%`);
     if (JSON.stringify(i.descontos) !== JSON.stringify(e.descontos)) out.push(`${e.partNumber}: descontos alterados`);
     if ((i.custoDireto ?? null) !== (e.custoDireto ?? null)) out.push(`${e.partNumber}: custo alterado`);

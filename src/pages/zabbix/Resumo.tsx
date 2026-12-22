@@ -121,6 +121,7 @@ export default function ZbxResumo({ embedded = false }: { embedded?: boolean }) 
                   [l.publicTender ? "Public Tender" : l.temRO ? "Desc. RO" : "Desc. sem RO", pct(l.descBasePerc)],
                   ["Pgto 30d", l.descPgtoPerc ? pct(l.descPgtoPerc) : ""],
                   ["Custo unit.", brl(l.custoUnitario)], ["Custo", brl(l.custoLinha)],
+                  ["Condição negociada", e.custoNegociado ? `${e.custoNegociado.motivo}${e.custoNegociado.intermediarioBrl != null ? ` · intermediário ${brl(e.custoNegociado.intermediarioBrl)}` : ""} · efetivo ${brl(e.custoNegociado.efetivoBrl)}` : ""],
                   ["Comissão", pct(l.comissaoPerc)], ["Retenção", pct(f.retencaoPerc)],
                   ["Desconto", l.descontoEfetivoPerc ? pct(l.descontoEfetivoPerc) : ""], ["Rentabilidade", pct(l.rentabilidadePerc)],
                 ] as [string, string][]).filter(([, v]) => v);

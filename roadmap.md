@@ -1,3 +1,8 @@
+# Vale Revisada — Enterprise Tier
+- [x] Cotação ITS-ZBX-20261222-001 salva na conta do Bruno, com venda R$ 525.078,24, custo intermediário R$ 293.410,00 e custo negociado final R$ 187.590,00; Public Tender e pagamento 30 dias ligados, sem alterar catálogo ou cotações anteriores. Dados comerciais copiados da cotação anterior da Vale.
+- [x] 619 testes passaram sem atualizar snapshots; lista, reabertura, salvar novamente e Resumo conferidos na conta do Bruno: rentabilidade 33,52%, lucro R$ 176.026,68.
+- [ ] Publicar o suporte ao custo negociado antes de abrir esta cotação no site publicado: a versão anterior ignora essa condição e calcula o custo pelo catálogo.
+
 # BodyShop — Exportar conteúdo de proposta em HTML
 - [x] 15/12/2026: botão "Exportar conteúdo (HTML)" em Configurações › Conteúdo (só page.prof.admin); um HTML por cargo × nível, ativos e inativos, índice agrupado por área, manifesto com área, nível, senioridade, observações e campos vazios; 615 testes sem atualizar snapshot; baixado pela tela (39 cargos) e Copiar HTML conferido.
 - [ ] Cadastro: "Escopo de atuação" está vazio nos 39 cargos (a proposta imprime [A CONFIRMAR] nesse campo). Aguarda o usuário preencher.
